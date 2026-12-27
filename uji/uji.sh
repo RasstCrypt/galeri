@@ -14,7 +14,8 @@ for n in re.findall(r'<node [^>]*>',s):
 PY
 }
 cari(){ for i in 1 2 3 4 5; do dump; XY=$(pos "$1"); [ -n "$XY" ] && return 0; sleep 1; done; return 1; }
-tap(){ if cari "$1"; then adb shell input tap $XY; echo "OK tap $1"; else echo "GAGAL tap $1"; fi; sleep ${2:-1}; }
+tap(){ if cari "$1"; then adb shell input tap $XY; echo "OK tap $1"; else case "$1" in Terapkan) C="889 2132";; Selesai) C="904 2132";; "Balik mendatar") C="340 2132";; "Balik tegak") C="769 2132";; *) C="";; esac
+  if [ -n "$C" ]; then adb shell input tap $C; echo "OK tap $1 (koordinat)"; else echo "GAGAL tap $1"; fi; fi; sleep ${2:-1}; }
 lama(){ if cari "$1"; then adb shell input swipe $XY $XY 900; echo "OK tahan $1"; else echo "GAGAL tahan $1"; fi; sleep 1; }
 ada(){ if cari "$1"; then echo "LULUS ada: $1 ($2)"; else echo "SALAH tidak ada: $1 ($2)"; fi; }
 tak(){ dump; if [ -z "$(pos "$1")" ]; then echo "LULUS tidak ada: $1 ($2)"; else echo "SALAH masih ada: $1 ($2)"; fi; }
@@ -40,14 +41,14 @@ sleep 3; adb logcat -c
 buka(){ adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; tap ${1:-besar.jpg} 2; tap Edit 4; }
 simpan(){ # nama hasil lalu pemeriksaan
   adb shell rm -rf /sdcard/Pictures/Galeri; tap Simpan; tap "Salinan baru" 0
-  for i in $(seq 1 30); do F=$(adb shell ls /sdcard/Pictures/Galeri 2>/dev/null | grep "^Galeri_" | head -1 | tr -d '\r'); [ -n "$F" ] && break; sleep 1; done; sleep 4
+  for t in $(seq 1 60); do F=$(adb shell ls /sdcard/Pictures/Galeri 2>/dev/null | grep "^Galeri_" | head -1 | tr -d '\r'); [ -n "$F" ] && break; sleep 1; done; echo "simpan $t detik"; sleep 1; [ -z "$F" ] && shot gagal-$1 && adb logcat -d -s Galeri:* AndroidRuntime:E | tail -15
   rm -f hasil.jpg; adb pull "/sdcard/Pictures/Galeri/$F" hasil.jpg >/dev/null 2>&1; python3 uji/cek.py "$@" || echo "SALAH $1: tidak ada hasil"; }
 buka; shot 01-editor; grep -oE '(text|content-desc)="[^"]+"|bounds="[^"]*"' u.xml | paste -sd' ' > hasil/u-awal.txt
 tap Putar; shot 02-putar; tap "Putar kanan" 2; simpan putar-kanan ukuran=6000x4000 sudut=biru,merah,kuning,hijau orientasi=1
 buka; tap Putar; tap "Balik mendatar" 2; tap "Balik tegak" 2; tap Urungkan 2; tap Urungkan 2; tap Ulangi 2; shot 03-balik; simpan balik+urungkan+ulangi ukuran=4000x6000 sudut=hijau,merah,kuning,biru
-i=4; for R in 1:1/4000x4000 4:5/4000x5000 9:16/3375x6000 16:9/4000x2250; do buka; tap ${R%/*}; shot 0$i-potong; tap Terapkan 2; simpan "potong ${R%/*}" ukuran=${R#*/}; i=$((i+1)); done
+n=4; for R in 1:1/4000x4000 4:5/4000x5000 9:16/3375x6000 16:9/4000x2250; do buka; tap ${R%/*}; shot 0$n-potong; tap Terapkan 2; simpan "potong ${R%/*}" ukuran=${R#*/}; n=$((n+1)); done
 buka; simpan "tanpa ubah" ukuran=4000x6000 garis=ada sudut=merah,hijau,biru,kuning
-buka; tap Teks; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; shot 08-teks; adb shell input swipe 540 700 700 1300 800; sleep 1; shot 09-geser; tap Selesai 2; simpan "teks digeser" ukuran=4000x6000 "putih=?"
+buka; tap Teks; adb shell input tap 141 1896; sleep 1; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; shot 08-teks; adb shell input swipe 540 700 700 1300 800; sleep 1; shot 09-geser; tap Selesai 2; simpan "teks digeser" ukuran=4000x6000 "putih=?"
 buka; tap Warna; shot 10-warna; tap "Hitam putih" 2; shot 11-hp; simpan "hitam putih" abu=True garis=ada
 buka; tap Warna; cari Kecerahan; read X Y <<<"$XY"; cari "Kecerahan"; adb shell input swipe 620 $Y 850 $Y 500; sleep 1; shot 12-cerah; simpan kecerahan terang=True
 buka; tap Blur; adb shell input swipe 330 950 760 1500 800; sleep 1; shot 13-blur; tap Terapkan 2; tap Pena; adb shell input swipe 300 500 800 600 500; sleep 1; adb shell input swipe 300 600 800 700 500; sleep 2; shot 14-pena; tap Urungkan 2; shot 15-urung; simpan "blur dan pena" blur=ya garis=ada

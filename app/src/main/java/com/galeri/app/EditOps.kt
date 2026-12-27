@@ -26,7 +26,8 @@ import kotlin.math.sqrt
 sealed interface EditOp {
     data class Stroke(val points: List<Offset>, val width: Float, val color: Int) : EditOp
     data class Blur(val rect: Rect) : EditOp
-    data class Crop(val rect: Rect) : EditOp
+    /** [ratio] (lebar/tinggi) diisi kalau dikunci, supaya ukuran akhirnya tepat sampai ke piksel. */
+    data class Crop(val rect: Rect, val ratio: Float? = null) : EditOp
 
     /** Putar searah jarum jam, [turns] x 90 derajat. */
     data class Rotate(val turns: Int) : EditOp
@@ -108,6 +109,17 @@ private fun Rect.pixels(b: Bitmap): PixelBox {
     )
 }
 
+private fun PixelBox.withRatio(ratio: Float?, b: Bitmap): PixelBox {
+    if (ratio == null) return this
+    var nw = w
+    var nh = (w / ratio).roundToInt().coerceAtLeast(1)
+    if (nh > b.height) {
+        nh = b.height
+        nw = (nh * ratio).roundToInt().coerceIn(1, b.width)
+    }
+    return PixelBox(min(x, b.width - nw), min(y, b.height - nh), nw, nh)
+}
+
 private fun transformed(b: Bitmap, m: Matrix): Bitmap {
     val out = Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true)
     return if (out.isMutable) out else out.copy(Bitmap.Config.ARGB_8888, true)
@@ -166,7 +178,7 @@ fun renderOps(source: Bitmap, ops: List<EditOp>): Bitmap {
             }
             is EditOp.Blur -> blurRegion(b, op.rect)
             is EditOp.Crop -> {
-                val r = op.rect.pixels(b)
+                val r = op.rect.pixels(b).withRatio(op.ratio, b)
                 val out = Bitmap.createBitmap(r.w, r.h, Bitmap.Config.ARGB_8888)
                 Canvas(out).drawBitmap(b, -r.x.toFloat(), -r.y.toFloat(), null)
                 replace(out)

@@ -179,21 +179,26 @@ object MediaRepository {
     // ---------- Simpan hasil edit ----------
 
     /** Menyimpan sebagai file baru di Pictures/Galeri. Hasilnya id foto baru, atau null kalau gagal. */
-    fun saveBitmap(ctx: Context, bmp: Bitmap): Long? = runCatching {
+    fun saveBitmap(ctx: Context, bmp: Bitmap): Long? {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "Galeri_$stamp.jpg")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Galeri")
+            // Baru terlihat aplikasi lain setelah selesai ditulis
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = ctx.contentResolver.insert(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values,
-        )!!
-        ctx.contentResolver.openOutputStream(uri)!!.use { out ->
-            bmp.compress(Bitmap.CompressFormat.JPEG, 95, out)
-        }
-        ContentUris.parseId(uri)
-    }.getOrNull()
+        val cr = ctx.contentResolver
+        val uri = runCatching { cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull() ?: return null
+        return runCatching {
+            check(cr.openOutputStream(uri)!!.use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) })
+            cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            ContentUris.parseId(uri)
+        }.onFailure {
+            Log.w("Galeri", "gagal menyimpan", it)
+            runCatching { cr.delete(uri, null, null) }
+        }.getOrNull()
+    }
 
     /** Tanggal dan data kamera. Orientasi sengaja tidak ikut, karena hasil edit sudah tegak. */
     private val EXIF_KEPT = listOf(

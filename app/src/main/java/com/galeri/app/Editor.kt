@@ -98,10 +98,10 @@ private enum class Ratio(val label: String, val value: Float?) {
 private val Presets = listOf(
     "Asli" to EditOp.Adjust(),
     "Cerah" to EditOp.Adjust(brightness = 0.2f, contrast = 0.1f, saturation = 0.15f),
+    "Hitam putih" to EditOp.Adjust(contrast = 0.15f, saturation = -1f),
     "Hangat" to EditOp.Adjust(warmth = 0.6f, saturation = 0.1f),
     "Dingin" to EditOp.Adjust(warmth = -0.6f),
     "Tajam" to EditOp.Adjust(contrast = 0.5f, saturation = 0.1f),
-    "Hitam putih" to EditOp.Adjust(contrast = 0.15f, saturation = -1f),
 )
 
 private const val PREVIEW_SIDE = 2048
@@ -267,7 +267,7 @@ fun Editor(
     fun applySelection() {
         val r = selection ?: return
         if (r.width < MIN_CROP / 2 || r.height < MIN_CROP / 2) return
-        commit(ops + if (mode == EditMode.Potong) EditOp.Crop(r) else EditOp.Blur(r))
+        commit(ops + if (mode == EditMode.Potong) EditOp.Crop(r, ratio.value) else EditOp.Blur(r))
         selection = null
         ratio = Ratio.Bebas
     }
