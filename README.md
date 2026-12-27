@@ -30,7 +30,7 @@ Alternatif lewat terminal (perlu Android SDK terpasang): `./gradlew assembleRele
 
 ## Membuat APK lewat GitHub (tanpa Android Studio)
 
-Setiap push ke branch `main` menjalankan **Actions > Build APK**. Kalau berhasil, buka hasil run itu dan unduh `galeri-apk` di bagian Artifacts.
+Setiap push ke branch `main` menjalankan **Actions > Build APK**. Kalau berhasil, APK (`galeri.apk`) terbit di halaman **Releases**.
 
 ## Catatan
 
