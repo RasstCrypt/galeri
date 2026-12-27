@@ -117,7 +117,7 @@ private fun decodeForEdit(ctx: Context, uri: Uri): Bitmap? = runCatching {
 fun Editor(
     item: MediaItem,
     onClose: () -> Unit,
-    onSavedCopy: () -> Unit,
+    onSavedCopy: (Long) -> Unit,
     onOverwrite: (Bitmap) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -244,14 +244,14 @@ fun Editor(
         val b = bmp ?: return
         busy = true
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { MediaRepository.saveBitmap(ctx, b) }
+            val id = withContext(Dispatchers.IO) { MediaRepository.saveBitmap(ctx, b) }
             busy = false
             Toast.makeText(
                 ctx,
-                if (ok) "Disimpan sebagai salinan baru di Pictures/Galeri" else "Gagal menyimpan",
+                if (id != null) "Disimpan sebagai salinan baru di Pictures/Galeri" else "Gagal menyimpan",
                 Toast.LENGTH_SHORT,
             ).show()
-            if (ok) onSavedCopy()
+            if (id != null) onSavedCopy(id)
         }
     }
 

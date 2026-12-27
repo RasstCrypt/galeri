@@ -2,12 +2,15 @@ package com.galeri.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -18,25 +21,34 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -69,6 +82,9 @@ class MainActivity : ComponentActivity() {
         setContent { GaleriTheme { GalleryApp(vm) } }
     }
 }
+
+/** Batas aman jumlah file dalam satu permintaan ke sistem. */
+private const val MAX_BATCH = 500
 
 private val Bg = Color(0xFF0B0B0C)
 
@@ -121,6 +137,7 @@ fun GalleryApp(vm: GalleryViewModel) {
     val scope = rememberCoroutineScope()
 
     val items by vm.items.collectAsStateWithLifecycle()
+    val trash by vm.trash.collectAsStateWithLifecycle()
     val favs by vm.favs.collectAsStateWithLifecycle()
     val hidden by vm.hidden.collectAsStateWithLifecycle()
 
@@ -152,6 +169,12 @@ fun GalleryApp(vm: GalleryViewModel) {
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var playingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showTrash by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    // ---------- kunci tab Pribadi ----------
+    var unlocked by remember { mutableStateOf(false) }
+    val canLock = remember(unlocked, hasAccess, tabIndex) { hasScreenLock(ctx) }
 
     val tab = Tab.entries[tabIndex]
     val aid = albumId
@@ -165,11 +188,45 @@ fun GalleryApp(vm: GalleryViewModel) {
             .map { (id, l) -> Album(id, l.first().bucket, l.size, l.first()) }
             .sortedByDescending { it.count }
     }
-    val list: List<MediaItem> = when (tab) {
-        Tab.Foto -> visible
-        Tab.Album -> if (aid != null) visible.filter { it.bucketId == aid } else visible
-        Tab.Favorit -> visible.filter { it.id in favs }
-        Tab.Pribadi -> hiddenItems
+    val locked = tab == Tab.Pribadi && canLock && !unlocked
+    // Sampah milik foto tersembunyi hanya muncul di tab Pribadi, supaya tidak bocor ke tab lain
+    val trashItems = remember(trash, hidden, tab) {
+        trash.filter { (it.id in hidden) == (tab == Tab.Pribadi) }.sortedBy { it.expiresMs }
+    }
+    val inTrash = showTrash && (tab == Tab.Album || tab == Tab.Pribadi)
+    val list: List<MediaItem> = when {
+        locked -> emptyList()
+        inTrash -> trashItems
+        else -> when (tab) {
+            Tab.Foto -> visible
+            Tab.Album -> if (aid != null) visible.filter { it.bucketId == aid } else emptyList()
+            Tab.Favorit -> visible.filter { it.id in favs }
+            Tab.Pribadi -> hiddenItems
+        }
+    }
+    val chosen = list.filter { it.id in picked }
+    val selecting = chosen.isNotEmpty()
+
+    LaunchedEffect(tab) {
+        if (tab != Tab.Pribadi) {
+            unlocked = false
+        } else if (canLock && !unlocked) {
+            askUnlock(ctx) { unlocked = true }
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        unlocked = false
+        if (tab == Tab.Pribadi && canLock) {
+            viewerIndex = null
+            playingId = null
+            picked = emptySet()
+        }
+    }
+    // Isi tab Pribadi tidak ikut terlihat di daftar aplikasi terakhir atau screenshot
+    DisposableEffect(tab == Tab.Pribadi) {
+        val window = (ctx as? Activity)?.window
+        if (tab == Tab.Pribadi) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
     val stateFoto = rememberLazyGridState()
@@ -177,17 +234,38 @@ fun GalleryApp(vm: GalleryViewModel) {
     val stateAlbum = rememberLazyGridState()
     val stateFav = rememberLazyGridState()
     val statePribadi = rememberLazyGridState()
+    val stateTrash = rememberLazyGridState()
     LaunchedEffect(aid) { stateAlbum.scrollToItem(0) }
 
-    // ---------- hapus (konfirmasi dari sistem) ----------
-    val deleteLauncher = rememberLauncherForActivityResult(
+    // ---------- sampah, pulihkan, hapus permanen (konfirmasi dari sistem) ----------
+    var doneMessage by rememberSaveable { mutableStateOf("") }
+    val requestLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
-    ) { vm.refresh() }
-
-    fun requestDelete(item: MediaItem) {
-        val pi = MediaStore.createDeleteRequest(ctx.contentResolver, listOf(item.uri))
-        deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            picked = emptySet()
+            toast(doneMessage)
+        }
+        vm.refresh()
     }
+
+    fun ask(targets: List<MediaItem>, message: String, request: (List<Uri>) -> PendingIntent) {
+        if (targets.size > MAX_BATCH) {
+            toast("Pilih maksimal $MAX_BATCH sekaligus")
+            return
+        }
+        doneMessage = message
+        requestLauncher.launch(IntentSenderRequest.Builder(request(targets.map { it.uri }).intentSender).build())
+    }
+
+    fun moveToTrash(targets: List<MediaItem>) =
+        ask(targets, "Dipindahkan ke Sampah") { MediaStore.createTrashRequest(ctx.contentResolver, it, true) }
+
+    fun restore(targets: List<MediaItem>) =
+        ask(targets, "Dipulihkan") { MediaStore.createTrashRequest(ctx.contentResolver, it, false) }
+
+    fun deleteForever(targets: List<MediaItem>) =
+        ask(targets, "Dihapus permanen") { MediaStore.createDeleteRequest(ctx.contentResolver, it) }
 
     // ---------- timpa foto asli setelah edit (izin tulis dari sistem) ----------
     var pendingOverwrite by remember { mutableStateOf<Pair<MediaItem, Bitmap>?>(null) }
@@ -214,8 +292,14 @@ fun GalleryApp(vm: GalleryViewModel) {
     }
 
     // ---------- tombol kembali ----------
-    BackHandler(enabled = viewerIndex != null || (tab == Tab.Album && aid != null)) {
-        if (viewerIndex != null) viewerIndex = null else albumId = null
+    val canGoBack = tab == Tab.Album && aid != null
+    BackHandler(enabled = viewerIndex != null || selecting || inTrash || canGoBack) {
+        when {
+            viewerIndex != null -> viewerIndex = null
+            selecting -> picked = emptySet()
+            inTrash -> showTrash = false
+            else -> albumId = null
+        }
     }
 
     // ---------- tampilan ----------
@@ -223,17 +307,52 @@ fun GalleryApp(vm: GalleryViewModel) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
-                    Tab.entries.forEachIndexed { i, t ->
-                        NavigationBarItem(
-                            selected = tabIndex == i,
-                            onClick = {
-                                tabIndex = i
-                                albumId = null
-                            },
-                            icon = { Icon(t.icon, contentDescription = t.label) },
-                            label = { Text(t.label) },
-                        )
+                if (selecting) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .navigationBarsPadding()
+                            .padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        if (inTrash) {
+                            ActionButton(Icons.Filled.Refresh, "Pulihkan") { restore(chosen) }
+                            ActionButton(Icons.Filled.Delete, "Hapus permanen") { deleteForever(chosen) }
+                        } else {
+                            val ids = chosen.map { it.id }.toSet()
+                            val allFav = favs.containsAll(ids)
+                            ActionButton(Icons.Filled.Favorite, if (allFav) "Batal suka" else "Suka") {
+                                vm.setFavorite(ids, !allFav)
+                                picked = emptySet()
+                            }
+                            ActionButton(Icons.Filled.Share, "Bagikan") {
+                                if (chosen.size > MAX_BATCH) toast("Pilih maksimal $MAX_BATCH sekaligus") else shareMany(ctx, chosen)
+                            }
+                            ActionButton(Icons.Filled.Lock, if (tab == Tab.Pribadi) "Tampilkan" else "Sembunyikan") {
+                                val hide = tab != Tab.Pribadi
+                                vm.setHidden(ids, hide)
+                                picked = emptySet()
+                                toast(if (hide) "Disembunyikan ke Pribadi" else "Ditampilkan kembali")
+                            }
+                            ActionButton(Icons.Filled.Delete, "Hapus") { moveToTrash(chosen) }
+                        }
+                    }
+                } else {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                        Tab.entries.forEachIndexed { i, t ->
+                            NavigationBarItem(
+                                selected = tabIndex == i,
+                                onClick = {
+                                    tabIndex = i
+                                    albumId = null
+                                    showTrash = false
+                                    picked = emptySet()
+                                },
+                                icon = { Icon(t.icon, contentDescription = t.label) },
+                                label = { Text(t.label) },
+                            )
+                        }
                     }
                 }
             },
@@ -243,17 +362,44 @@ fun GalleryApp(vm: GalleryViewModel) {
                     .padding(pad)
                     .fillMaxSize(),
             ) {
-                val title = when (tab) {
-                    Tab.Foto -> "Galeri"
-                    Tab.Album -> albums.firstOrNull { it.id == aid }?.name ?: "Album"
-                    Tab.Favorit -> "Favorit"
-                    Tab.Pribadi -> "Pribadi"
+                val title = when {
+                    selecting -> "${chosen.size} dipilih"
+                    inTrash -> "Sampah"
+                    else -> when (tab) {
+                        Tab.Foto -> "Galeri"
+                        Tab.Album -> albums.firstOrNull { it.id == aid }?.name ?: "Album"
+                        Tab.Favorit -> "Favorit"
+                        Tab.Pribadi -> "Pribadi"
+                    }
                 }
                 Header(
                     title = title,
-                    showBack = tab == Tab.Album && aid != null,
-                    onBack = { albumId = null },
-                )
+                    showBack = selecting || inTrash || canGoBack,
+                    onBack = {
+                        when {
+                            selecting -> picked = emptySet()
+                            inTrash -> showTrash = false
+                            else -> albumId = null
+                        }
+                    },
+                    selecting = selecting,
+                ) {
+                    when {
+                        selecting -> TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
+                        inTrash || locked || !hasAccess -> {}
+                        tab == Tab.Pribadi || (tab == Tab.Album && aid == null) ->
+                            TextButton(onClick = { showTrash = true }) { Text("Sampah (${trashItems.size})") }
+                    }
+                }
+                if (tab == Tab.Pribadi && !canLock) NoLockNotice()
+                if (inTrash && !locked && list.isNotEmpty() && !selecting) {
+                    Text(
+                        "Foto di sini dihapus otomatis oleh Android setelah 30 hari. Ketuk foto untuk memilih.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
                 Box(
                     Modifier
                         .weight(1f)
@@ -263,32 +409,44 @@ fun GalleryApp(vm: GalleryViewModel) {
                         !hasAccess -> PermissionPrompt(
                             onRequest = { permLauncher.launch(mediaPermissions()) },
                         )
-                        tab == Tab.Album && aid == null -> AlbumList(
+                        locked -> LockedScreen { askUnlock(ctx) { unlocked = true } }
+                        tab == Tab.Album && aid == null && !inTrash -> AlbumList(
                             albums, loader, stateAlbumList,
                         ) { albumId = it }
                         else -> MediaGrid(
                             list = list,
                             loader = loader,
                             favs = favs,
-                            state = when (tab) {
-                                Tab.Foto -> stateFoto
-                                Tab.Album -> stateAlbum
-                                Tab.Favorit -> stateFav
-                                Tab.Pribadi -> statePribadi
+                            state = when {
+                                inTrash -> stateTrash
+                                tab == Tab.Foto -> stateFoto
+                                tab == Tab.Album -> stateAlbum
+                                tab == Tab.Favorit -> stateFav
+                                else -> statePribadi
                             },
-                            emptyText = when (tab) {
-                                Tab.Favorit -> "Belum ada favorit. Buka sebuah foto lalu ketuk Suka."
-                                Tab.Pribadi -> "Belum ada yang disembunyikan. Buka sebuah foto lalu ketuk Sembunyikan."
+                            emptyText = when {
+                                inTrash -> "Sampah kosong"
+                                tab == Tab.Favorit -> "Belum ada favorit. Buka sebuah foto lalu ketuk Suka."
+                                tab == Tab.Pribadi -> "Belum ada yang disembunyikan. Buka sebuah foto lalu ketuk Sembunyikan."
                                 else -> "Belum ada foto atau video"
                             },
-                        ) { viewerIndex = it }
+                            selected = picked,
+                            onLongPress = { picked = if (it.id in picked) picked - it.id else picked + it.id },
+                        ) { index ->
+                            val id = list[index].id
+                            if (selecting || inTrash) {
+                                picked = if (id in picked) picked - id else picked + id
+                            } else {
+                                viewerIndex = index
+                            }
+                        }
                     }
                 }
             }
         }
 
         val vi = viewerIndex
-        if (vi != null && list.isNotEmpty()) {
+        if (vi != null && !inTrash && list.isNotEmpty()) {
             Viewer(
                 items = list,
                 startIndex = vi.coerceIn(0, list.lastIndex),
@@ -296,13 +454,13 @@ fun GalleryApp(vm: GalleryViewModel) {
                 favs = favs,
                 inPrivate = tab == Tab.Pribadi,
                 onClose = { viewerIndex = null },
-                onToggleFav = { vm.toggleFavorite(it.id) },
+                onToggleFav = { vm.setFavorite(setOf(it.id), it.id !in favs) },
                 onToggleHidden = {
                     toast(if (it.id in hidden) "Ditampilkan kembali" else "Disembunyikan ke Pribadi")
-                    vm.toggleHidden(it.id)
+                    vm.setHidden(setOf(it.id), it.id !in hidden)
                 },
                 onEdit = { editingId = it.id },
-                onDelete = { requestDelete(it) },
+                onDelete = { moveToTrash(listOf(it)) },
                 onPlay = { playingId = it.id },
             )
         }
@@ -323,7 +481,9 @@ fun GalleryApp(vm: GalleryViewModel) {
             Editor(
                 item = editing,
                 onClose = { editingId = null },
-                onSavedCopy = {
+                onSavedCopy = { newId ->
+                    // Salinan dari foto tersembunyi ikut disembunyikan
+                    if (editing.id in hidden) vm.setHidden(setOf(newId), true)
                     editingId = null
                     vm.refresh()
                 },

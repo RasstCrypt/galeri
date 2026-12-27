@@ -192,7 +192,7 @@ fun Viewer(
 }
 
 @Composable
-private fun ActionButton(
+fun ActionButton(
     icon: ImageVector,
     label: String,
     tint: Color = Color.White,
@@ -292,6 +292,20 @@ fun openVideoExternally(ctx: Context, item: MediaItem) {
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(ctx, "Tidak ada aplikasi pemutar video", Toast.LENGTH_SHORT).show()
     }
+}
+
+fun shareMany(ctx: Context, items: List<MediaItem>) {
+    if (items.size == 1) return share(ctx, items[0])
+    val type = when {
+        items.all { it.isVideo } -> "video/*"
+        items.none { it.isVideo } -> "image/*"
+        else -> "*/*"
+    }
+    val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+        .setType(type)
+        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    ctx.startActivity(Intent.createChooser(send, null))
 }
 
 private fun share(ctx: Context, item: MediaItem) {

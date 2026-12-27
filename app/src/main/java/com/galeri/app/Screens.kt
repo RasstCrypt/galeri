@@ -3,13 +3,17 @@ package com.galeri.app
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +26,12 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -44,7 +51,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
 
@@ -54,7 +64,13 @@ data class Album(val id: Long, val name: String, val count: Int, val cover: Medi
 fun Modifier.blockTouches(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 @Composable
-fun Header(title: String, showBack: Boolean, onBack: () -> Unit) {
+fun Header(
+    title: String,
+    showBack: Boolean,
+    onBack: () -> Unit,
+    selecting: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -63,15 +79,24 @@ fun Header(title: String, showBack: Boolean, onBack: () -> Unit) {
     ) {
         if (showBack) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                if (selecting) {
+                    Icon(Icons.Filled.Close, contentDescription = "Batal memilih")
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                }
             }
         }
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = if (showBack) 0.dp else 8.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (showBack) 0.dp else 8.dp),
         )
+        actions()
     }
 }
 
@@ -86,6 +111,7 @@ fun EmptyState(text: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaGrid(
     list: List<MediaItem>,
@@ -93,6 +119,8 @@ fun MediaGrid(
     favs: Set<Long>,
     state: LazyGridState,
     emptyText: String,
+    selected: Set<Long>,
+    onLongPress: (MediaItem) -> Unit,
     onOpen: (Int) -> Unit,
 ) {
     if (list.isEmpty()) {
@@ -107,18 +135,54 @@ fun MediaGrid(
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(list, key = { _, m -> m.id }) { index, m ->
+                val isSelected = m.id in selected
                 Box(
                     Modifier
                         .aspectRatio(1f)
-                        .clickable { onOpen(index) },
+                        .semantics { this.selected = isSelected }
+                        .combinedClickable(
+                            onLongClickLabel = "Pilih",
+                            onLongClick = { onLongPress(m) },
+                            onClick = { onOpen(index) },
+                        ),
                 ) {
                     AsyncImage(
                         model = m.uri,
-                        contentDescription = null,
+                        contentDescription = m.name,
                         imageLoader = loader,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    if (m.expiresMs > 0) {
+                        val days = ((m.expiresMs - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
+                        Text(
+                            "$days hari lagi",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .background(Color(0xAA000000))
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                        )
+                    }
+                    if (isSelected) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color(0x88000000)),
+                        )
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = "Dipilih",
+                            tint = Color(0xFF0B0B0C),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .padding(4.dp),
+                        )
+                    }
                     if (m.isVideo) {
                         Icon(
                             Icons.Filled.PlayArrow,
