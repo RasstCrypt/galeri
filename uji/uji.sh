@@ -25,7 +25,7 @@ tap Video; sleep 3; shot 2-viewer
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}
 tap Putar; sleep 1; adb shell input tap $((W/2)) $((H/2)); sleep 1; shot 3-jeda
 adb shell input tap 849 2131; sleep 1; shot 4-bisu
-adb shell input tap $((W*4/5)) $((H/4)) ; adb shell input tap $((W*4/5)) $((H/4)); sleep 2; shot 5-maju10
+adb shell input tap 640 2131; sleep 2; shot 5-geser-durasi; adb shell "input tap 860 500 & sleep 0.12; input tap 860 500; wait"; sleep 2; shot 5b-ketuk-dua-kali
 adb shell input tap 981 2131; sleep 4; shot 6-landscape
 tap Lanjutkan; sleep 5; shot 7-main-landscape
 adb shell input keyevent HOME; sleep 2; adb shell am start -n $P/.MainActivity; sleep 3; shot 8-kembali
