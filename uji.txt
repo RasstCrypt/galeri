@@ -1,0 +1,71 @@
+Performing Streamed Install
+Success
+uji/kucing.jpg: 1 file pushed, 0 skipped. 148.6 MB/s (13648 bytes in 0.000s)
+uji/pantai.jpg: 1 file pushed, 0 skipped. 167.2 MB/s (13649 bytes in 0.000s)
+uji/gunung.jpg: 1 file pushed, 0 skipped. 97.2 MB/s (9398 bytes in 0.000s)
+uji/rapat.jpg: 1 file pushed, 0 skipped. 172.9 MB/s (13719 bytes in 0.000s)
+uji/kucing.jpg: 1 file pushed, 0 skipped. 166.5 MB/s (13648 bytes in 0.000s)
+uji/liburan.mp4: 1 file pushed, 0 skipped. 12.2 MB/s (597861 bytes in 0.047s)
+LOG --------- beginning of kernel
+LOG --------- beginning of main
+LOG --------- beginning of system
+LOG Row: 0 _display_name=emulated, orientation=NULL, duration=NULL, width=NULL, relative_path=NULL
+LOG Row: 1 _display_name=0, orientation=NULL, duration=NULL, width=NULL, relative_path=/
+LOG Row: 2 _display_name=Music, orientation=NULL, duration=NULL, width=NULL, relative_path=/
+LOG Row: 3 _display_name=Podcasts, orientation=NULL, duration=NULL, width=NULL, relative_path=/
+LULUS ada: Hari ini (tanggal)
+LULUS ada: Kemarin (tanggal)
+LULUS ada: Oktober 2026 (tanggal)
+LULUS lebar sel 3 kolom (356)
+OK tap gunung.jpg
+LULUS ada: Info foto (info)
+LULUS ada: gunung.jpg (foto yang dibuka benar)
+LULUS ada: 600 × 900* (resolusi, sudah diputar)
+LULUS ada: Pictures/ (lokasi)
+text=""
+text="600 × 900 (0,5 MP)"
+text="9.4 kB"
+text="Info foto"
+text="Jenis"
+text="Lokasi file"
+text="Nama"
+text="Pictures/"
+text="Resolusi"
+text="Senin, 5 Oktober 2026, 09.30"
+text="Tanggal"
+text="Tutup"
+text="Ukuran file"
+text="gunung.jpg"
+text="image/jpeg"
+--
+OK tap Tutup
+OK tap Cari
+LULUS ada: pantai.jpg (cari nama)
+LULUS tidak ada: kucing.jpg (cari nama)
+LULUS ada: 1 ditemukan (jumlah)
+OK tap Hapus tulisan
+OK tap Video
+LULUS ada: liburan.mp4 (filter video)
+LULUS tidak ada: pantai.jpg (filter video)
+OK tap Screenshot
+LULUS ada: Screenshot_1.jpg (filter screenshot)
+LULUS tidak ada: rapat.jpg (filter screenshot)
+OK tap Foto
+OK tab Foto
+GAGAL tap Tutup pencarian
+LULUS ada: Galeri (pencarian ditutup)
+LULUS ada: kucing.jpg (semua kembali)
+layar /dev/input/event2 32767 32767
+besar.sh: 1 file pushed, 0 skipped. 54.7 MB/s (4291 bytes in 0.000s)
+kecil.sh: 1 file pushed, 0 skipped. 64.5 MB/s (4291 bytes in 0.000s)
+LULUS cubit renggang: 2 kolom (535)
+lebar 4 kolom: 266
+LULUS cubit rapat: 4 kolom
+LULUS tidak ada: * dipilih (cubit tidak memilih foto)
+LULUS ada: Galeri (cubit tidak membuka foto)
+LULUS ukuran grid diingat (266)
+OK tahan kucing.jpg
+OK tap rapat.jpg
+LULUS ada: 2 dipilih (pilih banyak masih jalan)
+uji/pantai.jpg: 1 file pushed, 0 skipped. 147.5 MB/s (13649 bytes in 0.000s)
+LULUS ada: baru.jpg (foto baru muncul sendiri)
