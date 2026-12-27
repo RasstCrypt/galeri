@@ -22,11 +22,12 @@ adb shell content call --method scan_volume --uri content://media --arg external
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE; do adb shell pm grant $P android.permission.$x; done
 sleep 3; adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 6; shot 1-grid
 tap Video; sleep 3; shot 2-viewer
-tap Putar; sleep 2; shot 3-putar; sleep 5; shot 4-kontrol-hilang
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}
-adb shell input tap $((W/2)) $((H/4)); tap Jeda; sleep 1; shot 5-jeda; adb shell dumpsys audio | grep -A3 "Audio Focus stack" | head
-tap Bisukan; sleep 1; tap "Putar layar"; sleep 4; shot 6-landscape
-tap Lanjutkan; sleep 2; shot 7-lanjut
+tap Putar; sleep 1; adb shell input tap $((W/2)) $((H/2)); sleep 1; shot 3-jeda
+adb shell input tap 849 2131; sleep 1; shot 4-bisu
+adb shell input tap $((W*4/5)) $((H/4)) ; adb shell input tap $((W*4/5)) $((H/4)); sleep 2; shot 5-maju10
+adb shell input tap 981 2131; sleep 4; shot 6-landscape
+tap Lanjutkan; sleep 5; shot 7-main-landscape
 adb shell input keyevent HOME; sleep 2; adb shell am start -n $P/.MainActivity; sleep 3; shot 8-kembali
 adb shell input keyevent BACK; sleep 3; shot 9-setelah-back
 adb logcat -d | grep -E "AndroidRuntime|FATAL|com.galeri" | tail -40 > hasil/log.txt; adb shell pidof $P >> hasil/log.txt
