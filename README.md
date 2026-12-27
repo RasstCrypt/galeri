@@ -9,6 +9,14 @@ Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 2,4 MB), tema 
 
 **[Download APK terbaru](https://github.com/RasstCrypt/galeri/releases/latest/download/galeri.apk)**
 
+## Tampilan
+
+| Foto | Album | Editor | Pribadi |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/foto.png" width="200" alt="Grid foto dan video"> | <img src="docs/album.png" width="200" alt="Daftar album"> | <img src="docs/editor.png" width="200" alt="Editor foto dengan pena"> | <img src="docs/pribadi.png" width="200" alt="Tab Pribadi"> |
+
+Sebagian foto di screenshot disamarkan demi privasi.
+
 ## Fitur
 
 - **Foto dan video** dalam satu grid, urut dari yang terbaru.
