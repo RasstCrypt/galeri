@@ -1,0 +1,172 @@
++ P=com.galeri.app
++ mkdir -p hasil
++ adb install -r app/build/outputs/apk/release/app-release.apk
+Performing Streamed Install
+Success
++ adb push uji/tes.mp4 /sdcard/Movies/tes.mp4
+uji/tes.mp4: 1 file pushed, 0 skipped. 35.9 MB/s (7722739 bytes in 0.205s)
++ adb shell content call --method scan_volume --uri content://media --arg external_primary
+Result: Bundle[{}]
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_IMAGES
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_VIDEO
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_VISUAL_USER_SELECTED
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_EXTERNAL_STORAGE
+
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Package com.galeri.app has not requested permission android.permission.READ_EXTERNAL_STORAGE
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1423)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1337)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:551)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:609)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2672)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:291)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
++ sleep 3
++ adb logcat -c
++ adb shell am start -W -n com.galeri.app/.MainActivity
+Starting: Intent { cmp=com.galeri.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.galeri.app/.MainActivity
+TotalTime: 842
+WaitTime: 865
+Complete
++ sleep 6
++ shot 1-grid
++ adb exec-out screencap -p
++ tap Video
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Video
++ XY='41 589'
++ '[' -n '41 589' ']'
++ adb shell input tap 41 589
++ echo 'OK Video 41 589'
+OK Video 41 589
++ return 0
++ sleep 3
++ shot 2-viewer
++ adb exec-out screencap -p
+++ adb shell wm size
+++ grep -o '[0-9]*x[0-9]*'
+++ tail -1
++ S=1080x2340
++ W=1080
++ H=2340
++ tap Putar
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Putar
++ XY='540 1170'
++ '[' -n '540 1170' ']'
++ adb shell input tap 540 1170
++ echo 'OK Putar 540 1170'
+OK Putar 540 1170
++ return 0
++ sleep 1
++ adb shell input tap 540 1170
++ sleep 1
++ shot 3-jeda
++ adb exec-out screencap -p
++ adb shell input tap 849 2131
++ sleep 1
++ shot 4-bisu
++ adb exec-out screencap -p
++ adb shell input tap 640 2131
++ sleep 2
++ shot 5-geser-durasi
++ adb exec-out screencap -p
++ adb shell 'input tap 860 500 & sleep 0.12; input tap 860 500; wait'
++ sleep 2
++ shot 5b-ketuk-dua-kali
++ adb exec-out screencap -p
++ adb shell input tap 981 2131
++ sleep 4
++ shot 6-landscape
++ adb exec-out screencap -p
++ tap Lanjutkan
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Lanjutkan
++ XY='1170 540'
++ '[' -n '1170 540' ']'
++ adb shell input tap 1170 540
++ echo 'OK Lanjutkan 1170 540'
+OK Lanjutkan 1170 540
++ return 0
++ sleep 5
++ shot 7-main-landscape
++ adb exec-out screencap -p
++ adb shell input keyevent HOME
++ sleep 2
++ adb shell am start -n com.galeri.app/.MainActivity
+Starting: Intent { cmp=com.galeri.app/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
++ sleep 3
++ shot 8-kembali
++ adb exec-out screencap -p
++ adb shell input keyevent BACK
++ sleep 3
++ shot 9-setelah-back
++ adb exec-out screencap -p
++ adb logcat -d
++ grep -E 'AndroidRuntime|FATAL|com.galeri'
++ tail -40
++ adb shell pidof com.galeri.app
++ cat hasil/log.txt
+12-27 17:54:02.099   503   523 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{RemoteToken{11b0887 Task{9653e95 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb744a93 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-27 17:54:02.114  2391  2391 D nativeloader: Configuring clns-6 for other apk /data/app/~~XelYKtfAluW-71dsvVWGew==/com.galeri.app-uDKlgwgl7580o4kRmP--pA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~XelYKtfAluW-71dsvVWGew==/com.galeri.app-uDKlgwgl7580o4kRmP--pA==/lib/x86_64:/data/app/~~XelYKtfAluW-71dsvVWGew==/com.galeri.app-uDKlgwgl7580o4kRmP--pA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.galeri.app
+12-27 17:54:02.119  2391  2391 V GraphicsEnvironment: ANGLE GameManagerService for com.galeri.app: false
+12-27 17:54:02.120  2391  2391 V GraphicsEnvironment: com.galeri.app is not listed in per-application setting
+12-27 17:54:02.319   503  1821 D CoreBackPreview: Window{4d11776 u0 com.galeri.app/com.galeri.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a5f9f4e, mPriority=0, mIsAnimationCallback=false}
+12-27 17:54:02.716   503   523 I ActivityTaskManager: Displayed com.galeri.app/.MainActivity for user 0: +842ms
+12-27 17:54:02.741   503  1821 D CoreBackPreview: Window{e8c3ebb u0 Splash Screen com.galeri.app EXITING}: Setting back callback null
+12-27 17:54:02.745   503  1821 W InputManager-JNI: Input channel object 'e8c3ebb Splash Screen com.galeri.app (client)' was disposed without first being removed with the input manager!
+12-27 17:54:02.821   503  1821 I ImeTracker: com.galeri.app:e9acfbc7: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-27 17:54:02.821   503  1821 I ImeTracker: com.galeri.app:e9acfbc7: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 17:54:07.548  2391  2466 D ProfileInstaller: Installing profile for com.galeri.app
+12-27 17:54:09.060  2476  2476 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:09.063  2476  2476 I AndroidRuntime: Using default boot image
+12-27 17:54:09.063  2476  2476 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:09.136  2476  2476 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 17:54:10.166  2476  2476 D AndroidRuntime: Shutting down VM
+12-27 17:54:14.385  2516  2516 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:14.388  2516  2516 I AndroidRuntime: Using default boot image
+12-27 17:54:14.388  2516  2516 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:14.460  2516  2516 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 17:54:15.487  2516  2516 D AndroidRuntime: Shutting down VM
+12-27 17:54:16.511   503  2097 I MediaFocusControl: requestAudioFocus() from uid/pid 10141/2391 AA=USAGE_MEDIA/CONTENT_TYPE_MOVIE clientId=android.media.AudioManager@ab55d2dJ1.A0@f6a9262 callingPack=com.galeri.app req=1 flags=0x0 sdk=35
+12-27 17:54:25.083   503   517 I WindowManager: finishDrawing of orientation change: Window{4d11776 u0 com.galeri.app/com.galeri.app.MainActivity} 132ms
+12-27 17:54:25.139   503   523 V WindowManager:     info={id=8 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=CHANGE f=NONE p=WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:0},{WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} m=CHANGE f=NONE p=WCT{RemoteToken{7e640f3 Display{#0 state=ON size=2340x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x90382 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{7e640f3 Display{#0 state=ON size=2340x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xc935866 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:-1}]}
+12-27 17:54:29.284  2620  2620 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:29.287  2620  2620 I AndroidRuntime: Using default boot image
+12-27 17:54:29.287  2620  2620 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:29.358  2620  2620 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 17:54:30.389  2620  2620 D AndroidRuntime: Shutting down VM
+12-27 17:54:36.770   503   523 V WindowManager:     info={id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{11b0887 Task{9653e95 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xb744a93 sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 2340, 1080) d=0 endFixedRotation=0},{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 2340, 1080) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=Surface(name=WallpaperWindowToken{4317d68 token=android.os.Binder@244988b})/@0x6b5916d - rotation-leash)/@0xc1132c5 sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 1080, 2340) d=0 r=1->0:-1}]}
+12-27 17:54:38.619   795   825 V WindowManagerShell: Transition requested: android.os.BinderProxy@c19a153 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.galeri.app/.MainActivity } baseActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} topActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} numActivities=1 lastActiveTime=75893 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@f432a90} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{1f12f89 com.galeri.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-27 17:54:38.619   503   517 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.galeri.app/.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-27 17:54:38.636   503   523 V WindowManager: Sent Transition #11 createdAt=12-27 17:54:38.614 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.galeri.app/.MainActivity } baseActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} topActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.galeri.app/com.galeri.app.MainActivity} numActivities=1 lastActiveTime=75893 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{884f0c6 com.galeri.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-27 17:54:38.636   503   523 V WindowManager:     info={id=11 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0 endFixedRotation=1},{WCT{RemoteToken{11b0887 Task{9653e95 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb744a93 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-27 17:54:38.638   795   825 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.galeri.app/com.galeri.app.MainActivity}
+12-27 17:54:38.777   503   523 V WindowManager:     info={id=12 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=CHANGE f=NONE p=WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:0},{WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} m=CHANGE f=NONE p=WCT{RemoteToken{7e640f3 Display{#0 state=ON size=2340x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x90382 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{7e640f3 Display{#0 state=ON size=2340x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xc935866 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 2340, 1080) d=0 r=0->1:3}]}
+12-27 17:54:38.988   503  1946 I ImeTracker: com.galeri.app:cd3f5e47: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-27 17:54:38.989   503  1946 I ImeTracker: com.galeri.app:cd3f5e47: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 17:54:42.219   503  1946 I WindowManager: finishDrawing of orientation change: Window{4d11776 u0 com.galeri.app/com.galeri.app.MainActivity} 171ms
+12-27 17:54:42.236   503   523 V WindowManager:     info={id=13 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{50666a1 Task{65a8ccb #8 type=standard A=10141:com.galeri.app}}} m=CHANGE f=NONE p=WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} leash=Surface(name=Task=8)/@0x464cab sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 1080, 2340) d=0 r=1->0:0},{WCT{RemoteToken{1895762 DefaultTaskDisplayArea@184644690}} m=CHANGE f=NONE p=WCT{RemoteToken{7e640f3 Display{#0 state=ON size=1080x2340 ROTATION_0}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x90382 sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 1080, 2340) d=0 r=1->0:-1},{WCT{RemoteToken{7e640f3 Display{#0 state=ON size=1080x2340 ROTATION_0}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xc935866 sb=Rect(0, 0 - 2340, 1080) eb=Rect(0, 0 - 1080, 2340) d=0 r=1->0:-1}]}
+2391
