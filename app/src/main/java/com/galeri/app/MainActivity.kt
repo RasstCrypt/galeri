@@ -38,8 +38,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -138,6 +140,7 @@ fun GalleryApp(vm: GalleryViewModel) {
 
     val items by vm.items.collectAsStateWithLifecycle()
     val trash by vm.trash.collectAsStateWithLifecycle()
+    val columns by vm.columns.collectAsStateWithLifecycle()
     val favs by vm.favs.collectAsStateWithLifecycle()
     val hidden by vm.hidden.collectAsStateWithLifecycle()
 
@@ -170,6 +173,9 @@ fun GalleryApp(vm: GalleryViewModel) {
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var playingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(MediaKind.Semua) }
     var picked by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     // ---------- kunci tab Pribadi ----------
@@ -194,11 +200,14 @@ fun GalleryApp(vm: GalleryViewModel) {
         trash.filter { (it.id in hidden) == (tab == Tab.Pribadi) }.sortedBy { it.expiresMs }
     }
     val inTrash = showTrash && (tab == Tab.Album || tab == Tab.Pribadi)
+    val found = remember(visible, searching, query, kind) {
+        if (searching) visible.filter { it.matches(query, kind) } else visible
+    }
     val list: List<MediaItem> = when {
         locked -> emptyList()
         inTrash -> trashItems
         else -> when (tab) {
-            Tab.Foto -> visible
+            Tab.Foto -> found
             Tab.Album -> if (aid != null) visible.filter { it.bucketId == aid } else emptyList()
             Tab.Favorit -> visible.filter { it.id in favs }
             Tab.Pribadi -> hiddenItems
@@ -236,6 +245,13 @@ fun GalleryApp(vm: GalleryViewModel) {
     val statePribadi = rememberLazyGridState()
     val stateTrash = rememberLazyGridState()
     LaunchedEffect(aid) { stateAlbum.scrollToItem(0) }
+    LaunchedEffect(query, kind) { if (searching) stateFoto.scrollToItem(0) }
+
+    fun closeSearch() {
+        searching = false
+        query = ""
+        kind = MediaKind.Semua
+    }
 
     // ---------- sampah, pulihkan, hapus permanen (konfirmasi dari sistem) ----------
     var doneMessage by rememberSaveable { mutableStateOf("") }
@@ -293,11 +309,12 @@ fun GalleryApp(vm: GalleryViewModel) {
 
     // ---------- tombol kembali ----------
     val canGoBack = tab == Tab.Album && aid != null
-    BackHandler(enabled = viewerIndex != null || selecting || inTrash || canGoBack) {
+    BackHandler(enabled = viewerIndex != null || selecting || inTrash || canGoBack || searching) {
         when {
             viewerIndex != null -> viewerIndex = null
             selecting -> picked = emptySet()
             inTrash -> showTrash = false
+            searching -> closeSearch()
             else -> albumId = null
         }
     }
@@ -348,6 +365,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                                     albumId = null
                                     showTrash = false
                                     picked = emptySet()
+                                    closeSearch()
                                 },
                                 icon = { Icon(t.icon, contentDescription = t.label) },
                                 label = { Text(t.label) },
@@ -372,23 +390,37 @@ fun GalleryApp(vm: GalleryViewModel) {
                         Tab.Pribadi -> "Pribadi"
                     }
                 }
-                Header(
-                    title = title,
-                    showBack = selecting || inTrash || canGoBack,
-                    onBack = {
+                if (searching && !selecting) {
+                    SearchBar(
+                        query = query,
+                        onQuery = { query = it },
+                        kind = kind,
+                        onKind = { kind = it },
+                        count = list.size,
+                        onClose = { closeSearch() },
+                    )
+                } else {
+                    Header(
+                        title = title,
+                        showBack = selecting || inTrash || canGoBack,
+                        onBack = {
+                            when {
+                                selecting -> picked = emptySet()
+                                inTrash -> showTrash = false
+                                else -> albumId = null
+                            }
+                        },
+                        selecting = selecting,
+                    ) {
                         when {
-                            selecting -> picked = emptySet()
-                            inTrash -> showTrash = false
-                            else -> albumId = null
+                            selecting -> TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
+                            inTrash || locked || !hasAccess -> {}
+                            tab == Tab.Foto -> IconButton(onClick = { searching = true }) {
+                                Icon(Icons.Filled.Search, contentDescription = "Cari")
+                            }
+                            tab == Tab.Pribadi || (tab == Tab.Album && aid == null) ->
+                                TextButton(onClick = { showTrash = true }) { Text("Sampah (${trashItems.size})") }
                         }
-                    },
-                    selecting = selecting,
-                ) {
-                    when {
-                        selecting -> TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
-                        inTrash || locked || !hasAccess -> {}
-                        tab == Tab.Pribadi || (tab == Tab.Album && aid == null) ->
-                            TextButton(onClick = { showTrash = true }) { Text("Sampah (${trashItems.size})") }
                     }
                 }
                 if (tab == Tab.Pribadi && !canLock) NoLockNotice()
@@ -426,11 +458,15 @@ fun GalleryApp(vm: GalleryViewModel) {
                             },
                             emptyText = when {
                                 inTrash -> "Sampah kosong"
+                                searching -> "Tidak ada yang cocok"
                                 tab == Tab.Favorit -> "Belum ada favorit. Buka sebuah foto lalu ketuk Suka."
                                 tab == Tab.Pribadi -> "Belum ada yang disembunyikan. Buka sebuah foto lalu ketuk Sembunyikan."
                                 else -> "Belum ada foto atau video"
                             },
                             selected = picked,
+                            columns = columns,
+                            onColumns = { vm.setColumns(it) },
+                            showDates = !inTrash,
                             onLongPress = { picked = if (it.id in picked) picked - it.id else picked + it.id },
                         ) { index ->
                             val id = list[index].id
