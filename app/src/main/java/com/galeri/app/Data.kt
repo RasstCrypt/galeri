@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
 import android.graphics.Bitmap
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -194,6 +195,37 @@ object MediaRepository {
         ContentUris.parseId(uri)
     }.getOrNull()
 
+    /** Tanggal dan data kamera. Orientasi sengaja tidak ikut, karena hasil edit sudah tegak. */
+    private val EXIF_KEPT = listOf(
+        ExifInterface.TAG_DATETIME_ORIGINAL,
+        ExifInterface.TAG_DATETIME_DIGITIZED,
+        ExifInterface.TAG_DATETIME,
+        ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+        ExifInterface.TAG_OFFSET_TIME,
+        ExifInterface.TAG_MAKE,
+        ExifInterface.TAG_MODEL,
+        ExifInterface.TAG_EXPOSURE_TIME,
+        ExifInterface.TAG_F_NUMBER,
+        ExifInterface.TAG_FOCAL_LENGTH,
+    )
+
+    private fun readExif(ctx: Context, uri: Uri): Map<String, String> = runCatching {
+        ctx.contentResolver.openInputStream(uri)!!.use { input ->
+            val exif = ExifInterface(input)
+            EXIF_KEPT.mapNotNull { tag -> exif.getAttribute(tag)?.let { tag to it } }.toMap()
+        }
+    }.getOrDefault(emptyMap())
+
+    private fun writeExif(ctx: Context, uri: Uri, values: Map<String, String>) {
+        runCatching {
+            ctx.contentResolver.openFileDescriptor(uri, "rw")!!.use { fd ->
+                val exif = ExifInterface(fd.fileDescriptor)
+                values.forEach { (tag, value) -> exif.setAttribute(tag, value) }
+                exif.saveAttributes()
+            }
+        }
+    }
+
     /** Menimpa foto asli. Pemanggil harus sudah mendapat izin tulis dari createWriteRequest. */
     fun overwrite(ctx: Context, uri: Uri, bmp: Bitmap): Boolean = runCatching {
         val format: Bitmap.CompressFormat
@@ -203,9 +235,12 @@ object MediaRepository {
             "image/webp" -> { format = Bitmap.CompressFormat.WEBP_LOSSLESS; quality = 100 }
             else -> { format = Bitmap.CompressFormat.JPEG; quality = 95 }
         }
-        ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
+        val old = if (format == Bitmap.CompressFormat.JPEG) readExif(ctx, uri) else emptyMap()
+        val ok = ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
             bmp.compress(format, quality, out)
         }
+        if (ok && old.isNotEmpty()) writeExif(ctx, uri, old)
+        ok
     }.getOrDefault(false)
 }
 
