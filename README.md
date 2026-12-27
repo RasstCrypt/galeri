@@ -19,7 +19,9 @@ Sebagian foto di screenshot disamarkan demi privasi.
 
 ## Fitur
 
-- **Foto dan video** dalam satu grid, urut dari yang terbaru.
+- **Foto dan video** dalam satu grid, dikelompokkan per tanggal. Cubit untuk mengubah ukuran grid.
+- **Cari** berdasarkan nama file atau album, dengan filter foto, video, dan screenshot.
+- **Info foto**: tanggal, ukuran file, resolusi, dan lokasi file.
 - **Album** otomatis berdasarkan folder.
 - **Favorit** untuk menandai foto pilihan.
 - **Pribadi** untuk menyembunyikan foto dari tab lain. Dikunci dengan sidik jari, wajah, atau PIN HP.
@@ -77,6 +79,7 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 | `Data.kt` | Baca MediaStore, favorit, item tersembunyi, simpan hasil edit |
 | `Screens.kt` | Grid foto, daftar album, tampilan kosong dan izin |
 | `Kunci.kt` | Kunci tab Pribadi |
+| `Cari.kt` | Pencarian, filter, dan info foto |
 | `Viewer.kt` | Viewer layar penuh dan zoom |
 | `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
 | `Editor.kt` | Editor foto |

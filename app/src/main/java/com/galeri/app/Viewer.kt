@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
@@ -80,10 +81,13 @@ fun Viewer(
     val pager = rememberPagerState(initialPage = startIndex) { items.size }
     var zoomed by remember { mutableStateOf(false) }
     var showUi by remember { mutableStateOf(true) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(pager.currentPage) { zoomed = false }
 
     val current = items.getOrNull(pager.currentPage)
+
+    if (showInfo && current != null) InfoDialog(current) { showInfo = false }
 
     Box(
         Modifier
@@ -160,6 +164,9 @@ fun Viewer(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = { showInfo = true }) {
+                    Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
+                }
             }
 
             Row(

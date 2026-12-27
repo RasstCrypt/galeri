@@ -7,6 +7,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -41,12 +45,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +66,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+val INDONESIA: Locale = Locale.forLanguageTag("id-ID")
 
 data class Album(val id: Long, val name: String, val count: Int, val cover: MediaItem)
 
@@ -121,94 +137,172 @@ fun MediaGrid(
     state: LazyGridState,
     emptyText: String,
     selected: Set<Long>,
+    columns: Int,
+    onColumns: (Int) -> Unit,
+    showDates: Boolean,
     onLongPress: (MediaItem) -> Unit,
     onOpen: (Int) -> Unit,
 ) {
     if (list.isEmpty()) {
         EmptyState(emptyText)
     } else {
+        val config = LocalConfiguration.current
+        val shortSide = minOf(config.screenWidthDp, config.screenHeightDp)
+        val groups = remember(list, showDates) { if (showDates) groupByDate(list) else listOf(DateGroup(null, 0, list)) }
+        val currentColumns by rememberUpdatedState(columns)
+        val changeColumns by rememberUpdatedState(onColumns)
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(104.dp),
+            // Ukuran sel dihitung dari sisi pendek layar, jadi posisi mendatar memuat lebih banyak kolom
+            columns = GridCells.Adaptive(((shortSide - 1f) / columns - 1.5f).dp),
             state = state,
             contentPadding = PaddingValues(1.dp),
             horizontalArrangement = Arrangement.spacedBy(1.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .pinchSteps { step -> changeColumns(currentColumns + step) },
         ) {
-            itemsIndexed(list, key = { _, m -> m.id }) { index, m ->
-                val isSelected = m.id in selected
-                Box(
-                    Modifier
-                        .aspectRatio(1f)
-                        .semantics { this.selected = isSelected }
-                        .combinedClickable(
-                            onLongClickLabel = "Pilih",
-                            onLongClick = { onLongPress(m) },
-                            onClick = { onOpen(index) },
-                        ),
-                ) {
-                    AsyncImage(
-                        model = m.uri,
-                        contentDescription = m.name,
-                        imageLoader = loader,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    if (m.expiresMs > 0) {
-                        val days = ((m.expiresMs - System.currentTimeMillis() + 86_399_999L) / 86_400_000L).coerceIn(0, 30)
+            groups.forEach { group ->
+                if (group.label != null) {
+                    item(
+                        key = "tanggal-${group.start}-${group.label}",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "tanggal",
+                    ) {
                         Text(
-                            "$days hari lagi",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .background(Color(0xAA000000))
-                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                            group.label,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp),
                         )
                     }
-                    if (isSelected) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .background(Color(0x88000000)),
+                }
+                itemsIndexed(group.items, key = { _, m -> m.id }, contentType = { _, _ -> "media" }) { i, m ->
+                    val index = group.start + i
+                    val isSelected = m.id in selected
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .semantics { this.selected = isSelected }
+                            .combinedClickable(
+                                onLongClickLabel = "Pilih",
+                                onLongClick = { onLongPress(m) },
+                                onClick = { onOpen(index) },
+                            ),
+                    ) {
+                        AsyncImage(
+                            model = m.uri,
+                            contentDescription = m.name,
+                            imageLoader = loader,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
                         )
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = "Dipilih",
-                            tint = Color(0xFF0B0B0C),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(6.dp)
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                .padding(4.dp),
-                        )
-                    }
-                    if (m.isVideo) {
-                        Icon(
-                            Icons.Filled.PlayArrow,
-                            contentDescription = "Video",
-                            tint = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(4.dp)
-                                .size(20.dp),
-                        )
-                    }
-                    if (m.id in favs) {
-                        Icon(
-                            Icons.Filled.Favorite,
-                            contentDescription = "Favorit",
-                            tint = Color(0xFFFF4D6D),
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(4.dp)
-                                .size(16.dp),
-                        )
+                        if (m.expiresMs > 0) {
+                            val days = ((m.expiresMs - System.currentTimeMillis() + 86_399_999L) / 86_400_000L).coerceIn(0, 30)
+                            Text(
+                                "$days hari lagi",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .background(Color(0xAA000000))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (isSelected) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0x88000000)),
+                            )
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = "Dipilih",
+                                tint = Color(0xFF0B0B0C),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(24.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                    .padding(4.dp),
+                            )
+                        }
+                        if (m.isVideo) {
+                            Icon(
+                                Icons.Filled.PlayArrow,
+                                contentDescription = "Video",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(4.dp)
+                                    .size(20.dp),
+                            )
+                        }
+                        if (m.id in favs) {
+                            Icon(
+                                Icons.Filled.Favorite,
+                                contentDescription = "Favorit",
+                                tint = Color(0xFFFF4D6D),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                                    .size(16.dp),
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** Satu kelompok tanggal; [start] adalah posisi foto pertamanya di daftar lengkap. */
+private class DateGroup(val label: String?, val start: Int, val items: List<MediaItem>)
+
+private fun groupByDate(list: List<MediaItem>): List<DateGroup> {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val month = DateTimeFormatter.ofPattern("MMMM yyyy", INDONESIA)
+    fun label(m: MediaItem): String {
+        val day = Instant.ofEpochMilli(m.dateMs).atZone(zone).toLocalDate()
+        return when (day) {
+            today -> "Hari ini"
+            today.minusDays(1) -> "Kemarin"
+            else -> day.format(month)
+        }
+    }
+    val out = ArrayList<DateGroup>()
+    var start = 0
+    while (start < list.size) {
+        val name = label(list[start])
+        var end = start + 1
+        while (end < list.size && label(list[end]) == name) end++
+        out += DateGroup(name, start, list.subList(start, end))
+        start = end
+    }
+    return out
+}
+
+/** Cubit dua jari: -1 saat jari merenggang (foto membesar), +1 saat merapat. */
+private fun Modifier.pinchSteps(onStep: (Int) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var zoom = 1f
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } > 1) {
+                zoom *= event.calculateZoom()
+                if (zoom > 1.3f) {
+                    onStep(-1)
+                    zoom = 1f
+                } else if (zoom < 0.77f) {
+                    onStep(1)
+                    zoom = 1f
+                }
+                // Ditahan di sini supaya grid tidak ikut bergeser dan foto tidak terpilih
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 
