@@ -12,11 +12,24 @@ android {
         applicationId = "com.galeri.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         // Hanya bahasa yang dipakai, supaya APK lebih kecil
         resourceConfigurations += listOf("id", "en")
+    }
+
+    // Kunci tetap dari GitHub Secrets. Kalau tidak ada, APK memakai kunci debug.
+    val keyFile = System.getenv("GALERI_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (keyFile != null) {
+            create("tetap") {
+                storeFile = keyFile
+                storePassword = System.getenv("GALERI_KEYSTORE_PASSWORD")
+                keyAlias = "galeri"
+                keyPassword = System.getenv("GALERI_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -28,9 +41,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Ditandatangani dengan kunci debug supaya APK release langsung bisa dipasang.
-            // Untuk dipublikasikan ke Play Store, ganti dengan kunci rilis milikmu sendiri.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("tetap") ?: signingConfigs.getByName("debug")
         }
     }
 

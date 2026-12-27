@@ -1,6 +1,6 @@
 # Galeri
 
-Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 2,4 MB), tema gelap minimalis, tanpa iklan, dan tanpa izin internet.
+Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 2,5 MB), tema gelap minimalis, tanpa iklan, dan tanpa izin internet.
 
 [![Build APK](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml/badge.svg)](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml)
 [![Rilis terbaru](https://img.shields.io/github/v/release/RasstCrypt/galeri?label=rilis)](https://github.com/RasstCrypt/galeri/releases/latest)
@@ -24,6 +24,7 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Favorit** untuk menandai foto pilihan.
 - **Pribadi** untuk menyembunyikan foto dari tab lain di dalam aplikasi.
 - **Viewer layar penuh**: geser antar foto, cubit atau ketuk dua kali untuk zoom.
+- **Pemutar video** di dalam aplikasi: geser durasi, ketuk dua kali di kiri atau kanan untuk lompat 10 detik, bisukan, dan mode landscape.
 - **Bagikan dan hapus** langsung dari viewer. Hapus selalu meminta konfirmasi Android.
 - **Editor foto**: potong, blur area, tambah teks, dan pena, dengan tombol Urungkan.
 
@@ -41,7 +42,7 @@ Butuh Android 11 (API 30) atau lebih baru.
 - **Timpa asli** mengganti foto aslinya dan tidak bisa dikembalikan. Pilih **Salinan baru** kalau ragu.
 - Hasil edit maksimal 2048 piksel pada sisi terpanjang.
 - Daftar favorit dan foto tersembunyi ikut hilang kalau aplikasi dihapus. File fotonya tetap ada.
-- Video diputar lewat aplikasi pemutar yang ada di HP.
+- Format video yang didukung tergantung HP. Kalau tidak bisa diputar, tersedia tombol untuk membukanya di aplikasi lain.
 
 ## Izin dan privasi
 
@@ -61,7 +62,7 @@ cd galeri
 
 Hasilnya ada di `app/build/outputs/apk/release/app-release.apk`.
 
-Setiap push ke `main` juga menjalankan GitHub Actions, yang membuat APK dan menerbitkannya di [Releases](https://github.com/RasstCrypt/galeri/releases). APK ditandatangani dengan kunci debug, jadi versi lama mungkin harus dihapus dulu sebelum memasang versi baru.
+Setiap push ke `main` juga menjalankan GitHub Actions, yang membuat APK dan menerbitkannya di [Releases](https://github.com/RasstCrypt/galeri/releases). APK ditandatangani dengan kunci dari GitHub Secrets (`KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD`). Kalau secret itu tidak ada, dipakai kunci debug.
 
 ## Teknologi
 
@@ -73,6 +74,7 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 | `Data.kt` | Baca MediaStore, favorit, item tersembunyi, simpan hasil edit |
 | `Screens.kt` | Grid foto, daftar album, tampilan kosong dan izin |
 | `Viewer.kt` | Viewer layar penuh dan zoom |
+| `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
 | `Editor.kt` | Editor foto |
 
 Dibuat oleh [RasstCrypt](https://github.com/RasstCrypt).

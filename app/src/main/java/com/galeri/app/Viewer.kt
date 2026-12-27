@@ -74,6 +74,7 @@ fun Viewer(
     onToggleHidden: (MediaItem) -> Unit,
     onEdit: (MediaItem) -> Unit,
     onDelete: (MediaItem) -> Unit,
+    onPlay: (MediaItem) -> Unit,
 ) {
     val ctx = LocalContext.current
     val pager = rememberPagerState(initialPage = startIndex) { items.size }
@@ -112,7 +113,7 @@ fun Viewer(
                         modifier = Modifier.fillMaxSize(),
                     )
                     IconButton(
-                        onClick = { playVideo(ctx, item) },
+                        onClick = { onPlay(item) },
                         modifier = Modifier
                             .size(72.dp)
                             .background(Color(0x99000000), CircleShape),
@@ -281,7 +282,8 @@ private fun ZoomableImage(
     }
 }
 
-private fun playVideo(ctx: Context, item: MediaItem) {
+/** Cadangan kalau pemutar bawaan tidak mendukung formatnya. */
+fun openVideoExternally(ctx: Context, item: MediaItem) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(item.uri, "video/*")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

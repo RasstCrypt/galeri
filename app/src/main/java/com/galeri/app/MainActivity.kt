@@ -10,9 +10,11 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -62,6 +64,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent { GaleriTheme { GalleryApp(vm) } }
     }
 }
@@ -147,10 +151,12 @@ fun GalleryApp(vm: GalleryViewModel) {
     var albumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var playingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val tab = Tab.entries[tabIndex]
     val aid = albumId
     val editing = items.firstOrNull { it.id == editingId }
+    val playing = items.firstOrNull { it.id == playingId }
 
     val visible = remember(items, hidden) { items.filter { it.id !in hidden } }
     val hiddenItems = remember(items, hidden) { items.filter { it.id in hidden } }
@@ -297,9 +303,21 @@ fun GalleryApp(vm: GalleryViewModel) {
                 },
                 onEdit = { editingId = it.id },
                 onDelete = { requestDelete(it) },
+                onPlay = { playingId = it.id },
             )
         }
         LaunchedEffect(list.isEmpty()) { if (list.isEmpty()) viewerIndex = null }
+
+        if (playing != null) {
+            VideoPlayer(
+                item = playing,
+                onClose = { playingId = null },
+                onOpenExternal = {
+                    playingId = null
+                    openVideoExternally(ctx, playing)
+                },
+            )
+        }
 
         if (editing != null) {
             Editor(
