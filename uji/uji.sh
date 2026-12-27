@@ -48,9 +48,19 @@ tap Putar; shot 02-putar; tap "Putar kanan" 2; simpan putar-kanan ukuran=6000x40
 buka; tap Putar; tap "Balik mendatar" 2; tap "Balik tegak" 2; tap Urungkan 2; tap Urungkan 2; tap Ulangi 2; shot 03-balik; simpan balik+urungkan+ulangi ukuran=4000x6000 sudut=hijau,merah,kuning,biru
 n=4; for R in 1:1/4000x4000 4:5/4000x5000 9:16/3375x6000 16:9/4000x2250; do buka; tap ${R%/*}; shot 0$n-potong; tap Terapkan 2; simpan "potong ${R%/*}" ukuran=${R#*/}; n=$((n+1)); done
 buka; simpan "tanpa ubah" ukuran=4000x6000 garis=ada sudut=merah,hijau,biru,kuning
-buka; tap Teks; adb shell input tap 141 1896; sleep 1; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; shot 08-teks; adb shell input swipe 540 700 700 1300 800; sleep 1; shot 09-geser; tap Selesai 2; simpan "teks digeser" ukuran=4000x6000 "putih=?"
+buka; tap Teks; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; cari "Hapus teks"; adb shell input tap 141 1896; sleep 1; shot 08-teks; adb shell input swipe 540 700 700 1300 800; sleep 1; shot 09-geser; tap Selesai 2; simpan "teks digeser" ukuran=4000x6000 "putih=?"
 buka; tap Warna; shot 10-warna; tap "Hitam putih" 2; shot 11-hp; simpan "hitam putih" abu=True garis=ada
 buka; tap Warna; cari Kecerahan; read X Y <<<"$XY"; cari "Kecerahan"; adb shell input swipe 620 $Y 850 $Y 500; sleep 1; shot 12-cerah; simpan kecerahan terang=True
 buka; tap Blur; adb shell input swipe 330 950 760 1500 800; sleep 1; shot 13-blur; tap Terapkan 2; tap Pena; adb shell input swipe 300 500 800 600 500; sleep 1; adb shell input swipe 300 600 800 700 500; sleep 2; shot 14-pena; tap Urungkan 2; shot 15-urung; simpan "blur dan pena" blur=ya garis=ada
 buka; tap Putar; tap "Putar kiri" 2; adb shell input keyevent BACK; sleep 1; ada "Buang hasil edit?" "konfirmasi keluar"; tap "Lanjut edit"; tap Simpan; tap "Timpa asli" 6; izin; sleep 6; adb pull /sdcard/Pictures/besar.jpg hasil.jpg >/dev/null; python3 uji/cek.py timpa ukuran=6000x4000 orientasi=1 sudut=hijau,kuning,merah,biru "kamera=UjiKamera 2026:10:05 09:30:00"; shot 16-timpa
+layar(){ python3 - "$@" <<'PY'
+import sys
+from PIL import Image
+W={'merah':(200,40,40),'hijau':(40,160,60),'biru':(40,70,190),'kuning':(210,190,50)}
+im=Image.open('hasil/'+sys.argv[1]+'.png').convert('RGB')
+g=','.join(next((n for n,c in W.items() if all(abs(a-b)<30 for a,b in zip(c,im.getpixel(p)))),'?') for p in((60,950),(1020,950),(60,1400),(1020,1400)))
+print('LULUS' if g=='hijau,kuning,merah,biru' else 'SALAH','layar sesudah timpa',g)
+PY
+}
+layar 16-timpa; adb shell input keyevent BACK; sleep 2; shot 17-grid
 adb logcat -d | grep -E "FATAL|E AndroidRuntime|OutOfMemory" | head -20

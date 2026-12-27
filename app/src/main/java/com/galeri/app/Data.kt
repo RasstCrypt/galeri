@@ -48,6 +48,8 @@ data class MediaItem(
     val durationMs: Long = 0,
     val folder: String = "",
     val mime: String = "",
+    /** Naik setiap kali filenya berubah. */
+    val generation: Long = 0,
 ) {
     val isScreenshot: Boolean
         get() = folder.contains("screenshot", ignoreCase = true) || name.startsWith("screenshot", ignoreCase = true)
@@ -81,6 +83,7 @@ object MediaRepository {
             FileColumns.DURATION,
             FileColumns.RELATIVE_PATH,
             FileColumns.MIME_TYPE,
+            FileColumns.GENERATION_MODIFIED,
         )
         val selection =
             "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE},${FileColumns.MEDIA_TYPE_VIDEO})"
@@ -108,6 +111,7 @@ object MediaRepository {
                 val iDuration = c.getColumnIndexOrThrow(FileColumns.DURATION)
                 val iPath = c.getColumnIndexOrThrow(FileColumns.RELATIVE_PATH)
                 val iMime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
+                val iGeneration = c.getColumnIndexOrThrow(FileColumns.GENERATION_MODIFIED)
                 while (c.moveToNext()) {
                     val id = c.getLong(iId)
                     val video = c.getInt(iType) == FileColumns.MEDIA_TYPE_VIDEO
@@ -135,6 +139,7 @@ object MediaRepository {
                         durationMs = c.getLong(iDuration),
                         folder = c.getString(iPath) ?: "",
                         mime = c.getString(iMime) ?: "",
+                        generation = c.getLong(iGeneration),
                     )
                 }
             }
