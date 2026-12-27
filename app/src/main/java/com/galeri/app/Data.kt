@@ -42,8 +42,8 @@ object MediaRepository {
 
     // ---------- Galeri (MediaStore) ----------
 
-    /** [trashed] = true hanya mengambil isi tempat sampah sistem. */
-    fun load(ctx: Context, trashed: Boolean = false): List<MediaItem> {
+    /** Hasilnya null kalau penyimpanan sedang tidak tersedia. [trashed] = true hanya mengambil isi tempat sampah sistem. */
+    fun load(ctx: Context, trashed: Boolean = false): List<MediaItem>? {
         val list = ArrayList<MediaItem>()
         val projection = arrayOf(
             FileColumns._ID,
@@ -98,6 +98,9 @@ object MediaRepository {
             }
         } catch (e: SecurityException) {
             // izin belum diberikan
+        } catch (e: RuntimeException) {
+            // penyimpanan sedang dilepas atau dipasang ulang: jangan crash, coba lagi nanti
+            return null
         }
         return list.sortedByDescending { it.dateMs }
     }
@@ -176,8 +179,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         _favs.value = MediaRepository.favorites(ctx)
         _hidden.value = MediaRepository.hidden(ctx)
         viewModelScope.launch {
-            _items.value = withContext(Dispatchers.IO) { MediaRepository.load(ctx) }
-            _trash.value = withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }
+            withContext(Dispatchers.IO) { MediaRepository.load(ctx) }?.let { _items.value = it }
+            withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }?.let { _trash.value = it }
         }
     }
 

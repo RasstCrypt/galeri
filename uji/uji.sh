@@ -40,7 +40,7 @@ cari "2 dipilih" || { lama f5.jpg; tap f6.jpg; }; tap Sembunyikan 2; tak f5.jpg 
 tab Pribadi 2; ada "HP ini belum*" "tanpa kunci layar"; ada f5.jpg "isi Pribadi"
 adb shell locksettings set-pin 1234; tab Foto; tab Pribadi 2; dump; grep -o 'text="[^"]*"' u.xml | sort -u | head -12; echo "-- prompt di atas"
 [ -z "$(pos f5.jpg)" ] && echo "LULUS terkunci" || echo "SALAH tidak terkunci"
-adb shell input keyevent BACK; sleep 2; ada "Buka kunci" "layar terkunci"; tak f5.jpg "tetap terkunci saat batal"
+adb shell input keyevent BACK; sleep 1; cari "Buka kunci" || adb shell input keyevent BACK; sleep 2; ada "Buka kunci" "layar terkunci"; tak f5.jpg "tetap terkunci saat batal"
 tap "Buka kunci" 1; pin; ada f5.jpg "terbuka dengan PIN"
 lama f5.jpg; tap Hapus 2; izin; ada "Sampah (1)" "sampah pribadi"
 tab Album 2; ada "Sampah (0)" "sampah pribadi tidak bocor"; shot 08-album
