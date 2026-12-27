@@ -22,7 +22,9 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Foto dan video** dalam satu grid, urut dari yang terbaru.
 - **Album** otomatis berdasarkan folder.
 - **Favorit** untuk menandai foto pilihan.
-- **Pribadi** untuk menyembunyikan foto dari tab lain di dalam aplikasi.
+- **Pribadi** untuk menyembunyikan foto dari tab lain. Dikunci dengan sidik jari, wajah, atau PIN HP.
+- **Pilih banyak foto** dengan tekan lama, lalu hapus, bagikan, sukai, atau sembunyikan sekaligus.
+- **Sampah**: foto yang dihapus bisa dipulihkan selama 30 hari.
 - **Viewer layar penuh**: geser antar foto, cubit atau ketuk dua kali untuk zoom.
 - **Pemutar video** di dalam aplikasi: geser durasi, ketuk dua kali di kiri atau kanan untuk lompat 10 detik, bisukan, dan mode landscape.
 - **Bagikan dan hapus** langsung dari viewer. Hapus selalu meminta konfirmasi Android.
@@ -38,7 +40,8 @@ Butuh Android 11 (API 30) atau lebih baru.
 
 ## Yang perlu diketahui
 
-- Tab **Pribadi** hanya menyembunyikan foto di dalam aplikasi ini. Filenya tidak dikunci dan tetap terlihat di aplikasi galeri lain.
+- Kunci tab **Pribadi** hanya berlaku di dalam aplikasi ini. Filenya tidak dienkripsi dan tetap terlihat di aplikasi galeri lain.
+- Kunci itu memakai kunci layar HP. Kalau HP belum punya PIN atau sidik jari, tab Pribadi tidak terkunci.
 - **Timpa asli** mengganti foto aslinya dan tidak bisa dikembalikan. Pilih **Salinan baru** kalau ragu.
 - Hasil edit maksimal 2048 piksel pada sisi terpanjang.
 - Daftar favorit dan foto tersembunyi ikut hilang kalau aplikasi dihapus. File fotonya tetap ada.
@@ -46,7 +49,7 @@ Butuh Android 11 (API 30) atau lebih baru.
 
 ## Izin dan privasi
 
-Aplikasi hanya meminta izin membaca foto dan video. Tidak ada izin internet, jadi aplikasi ini tidak bisa mengirim foto ke mana pun sendiri.
+Aplikasi meminta izin membaca foto dan video, serta izin biometrik untuk membuka tab Pribadi. Tidak ada izin internet, jadi aplikasi ini tidak bisa mengirim foto ke mana pun sendiri.
 
 ## Build sendiri
 
@@ -70,9 +73,10 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 
 | File | Isi |
 |---|---|
-| `MainActivity.kt` | Izin, navigasi tab, hapus, dan timpa foto |
+| `MainActivity.kt` | Izin, navigasi tab, pilih banyak, sampah, dan timpa foto |
 | `Data.kt` | Baca MediaStore, favorit, item tersembunyi, simpan hasil edit |
 | `Screens.kt` | Grid foto, daftar album, tampilan kosong dan izin |
+| `Kunci.kt` | Kunci tab Pribadi |
 | `Viewer.kt` | Viewer layar penuh dan zoom |
 | `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
 | `Editor.kt` | Editor foto |

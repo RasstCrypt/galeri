@@ -1,11 +1,13 @@
 package com.galeri.app
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
@@ -28,6 +30,8 @@ data class MediaItem(
     val dateMs: Long,
     val bucketId: Long,
     val bucket: String,
+    /** Kapan dihapus permanen oleh sistem; 0 kalau tidak di tempat sampah. */
+    val expiresMs: Long = 0,
 )
 
 object MediaRepository {
@@ -38,7 +42,8 @@ object MediaRepository {
 
     // ---------- Galeri (MediaStore) ----------
 
-    fun load(ctx: Context): List<MediaItem> {
+    /** Hasilnya null kalau penyimpanan sedang tidak tersedia. [trashed] = true hanya mengambil isi tempat sampah sistem. */
+    fun load(ctx: Context, trashed: Boolean = false): List<MediaItem>? {
         val list = ArrayList<MediaItem>()
         val projection = arrayOf(
             FileColumns._ID,
@@ -48,14 +53,18 @@ object MediaRepository {
             FileColumns.DATE_TAKEN,
             FileColumns.BUCKET_ID,
             FileColumns.BUCKET_DISPLAY_NAME,
+            FileColumns.DATE_EXPIRES,
         )
         val selection =
-            "${FileColumns.MEDIA_TYPE}=${FileColumns.MEDIA_TYPE_IMAGE} OR " +
-                "${FileColumns.MEDIA_TYPE}=${FileColumns.MEDIA_TYPE_VIDEO}"
+            "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE},${FileColumns.MEDIA_TYPE_VIDEO})"
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+            if (trashed) putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+        }
         try {
             ctx.contentResolver.query(
                 MediaStore.Files.getContentUri("external"),
-                projection, selection, null, null,
+                projection, args, null,
             )?.use { c ->
                 val iId = c.getColumnIndexOrThrow(FileColumns._ID)
                 val iType = c.getColumnIndexOrThrow(FileColumns.MEDIA_TYPE)
@@ -64,6 +73,7 @@ object MediaRepository {
                 val iTaken = c.getColumnIndexOrThrow(FileColumns.DATE_TAKEN)
                 val iBucketId = c.getColumnIndexOrThrow(FileColumns.BUCKET_ID)
                 val iBucket = c.getColumnIndexOrThrow(FileColumns.BUCKET_DISPLAY_NAME)
+                val iExpires = c.getColumnIndexOrThrow(FileColumns.DATE_EXPIRES)
                 while (c.moveToNext()) {
                     val id = c.getLong(iId)
                     val video = c.getInt(iType) == FileColumns.MEDIA_TYPE_VIDEO
@@ -82,11 +92,15 @@ object MediaRepository {
                         dateMs = date,
                         bucketId = c.getLong(iBucketId),
                         bucket = c.getString(iBucket) ?: "Lainnya",
+                        expiresMs = if (trashed) c.getLong(iExpires) * 1000 else 0,
                     )
                 }
             }
         } catch (e: SecurityException) {
             // izin belum diberikan
+        } catch (e: RuntimeException) {
+            // penyimpanan sedang dilepas atau dipasang ulang: jangan crash, coba lagi nanti
+            return null
         }
         return list.sortedByDescending { it.dateMs }
     }
@@ -114,8 +128,8 @@ object MediaRepository {
 
     // ---------- Simpan hasil edit ----------
 
-    /** Menyimpan sebagai file baru di Pictures/Galeri. */
-    fun saveBitmap(ctx: Context, bmp: Bitmap): Boolean = runCatching {
+    /** Menyimpan sebagai file baru di Pictures/Galeri. Hasilnya id foto baru, atau null kalau gagal. */
+    fun saveBitmap(ctx: Context, bmp: Bitmap): Long? = runCatching {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "Galeri_$stamp.jpg")
@@ -128,8 +142,8 @@ object MediaRepository {
         ctx.contentResolver.openOutputStream(uri)!!.use { out ->
             bmp.compress(Bitmap.CompressFormat.JPEG, 95, out)
         }
-        true
-    }.getOrDefault(false)
+        ContentUris.parseId(uri)
+    }.getOrNull()
 
     /** Menimpa foto asli. Pemanggil harus sudah mendapat izin tulis dari createWriteRequest. */
     fun overwrite(ctx: Context, uri: Uri, bmp: Bitmap): Boolean = runCatching {
@@ -151,6 +165,9 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private val _items = MutableStateFlow<List<MediaItem>>(emptyList())
     val items: StateFlow<List<MediaItem>> = _items
 
+    private val _trash = MutableStateFlow<List<MediaItem>>(emptyList())
+    val trash: StateFlow<List<MediaItem>> = _trash
+
     private val _favs = MutableStateFlow<Set<Long>>(emptySet())
     val favs: StateFlow<Set<Long>> = _favs
 
@@ -162,20 +179,19 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         _favs.value = MediaRepository.favorites(ctx)
         _hidden.value = MediaRepository.hidden(ctx)
         viewModelScope.launch {
-            _items.value = withContext(Dispatchers.IO) { MediaRepository.load(ctx) }
+            withContext(Dispatchers.IO) { MediaRepository.load(ctx) }?.let { _items.value = it }
+            withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }?.let { _trash.value = it }
         }
     }
 
-    fun toggleFavorite(id: Long) {
-        val now = _favs.value
-        val next = if (id in now) now - id else now + id
+    fun setFavorite(ids: Set<Long>, on: Boolean) {
+        val next = if (on) _favs.value + ids else _favs.value - ids
         _favs.value = next
         MediaRepository.saveFavorites(getApplication<Application>(), next)
     }
 
-    fun toggleHidden(id: Long) {
-        val now = _hidden.value
-        val next = if (id in now) now - id else now + id
+    fun setHidden(ids: Set<Long>, on: Boolean) {
+        val next = if (on) _hidden.value + ids else _hidden.value - ids
         _hidden.value = next
         MediaRepository.saveHidden(getApplication<Application>(), next)
     }
