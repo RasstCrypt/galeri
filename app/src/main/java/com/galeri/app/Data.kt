@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
 import android.graphics.Bitmap
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -47,6 +48,8 @@ data class MediaItem(
     val durationMs: Long = 0,
     val folder: String = "",
     val mime: String = "",
+    /** Naik setiap kali filenya berubah. */
+    val generation: Long = 0,
 ) {
     val isScreenshot: Boolean
         get() = folder.contains("screenshot", ignoreCase = true) || name.startsWith("screenshot", ignoreCase = true)
@@ -80,6 +83,7 @@ object MediaRepository {
             FileColumns.DURATION,
             FileColumns.RELATIVE_PATH,
             FileColumns.MIME_TYPE,
+            FileColumns.GENERATION_MODIFIED,
         )
         val selection =
             "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE},${FileColumns.MEDIA_TYPE_VIDEO})"
@@ -107,6 +111,7 @@ object MediaRepository {
                 val iDuration = c.getColumnIndexOrThrow(FileColumns.DURATION)
                 val iPath = c.getColumnIndexOrThrow(FileColumns.RELATIVE_PATH)
                 val iMime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
+                val iGeneration = c.getColumnIndexOrThrow(FileColumns.GENERATION_MODIFIED)
                 while (c.moveToNext()) {
                     val id = c.getLong(iId)
                     val video = c.getInt(iType) == FileColumns.MEDIA_TYPE_VIDEO
@@ -134,6 +139,7 @@ object MediaRepository {
                         durationMs = c.getLong(iDuration),
                         folder = c.getString(iPath) ?: "",
                         mime = c.getString(iMime) ?: "",
+                        generation = c.getLong(iGeneration),
                     )
                 }
             }
@@ -178,21 +184,57 @@ object MediaRepository {
     // ---------- Simpan hasil edit ----------
 
     /** Menyimpan sebagai file baru di Pictures/Galeri. Hasilnya id foto baru, atau null kalau gagal. */
-    fun saveBitmap(ctx: Context, bmp: Bitmap): Long? = runCatching {
+    fun saveBitmap(ctx: Context, bmp: Bitmap): Long? {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "Galeri_$stamp.jpg")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Galeri")
+            // Baru terlihat aplikasi lain setelah selesai ditulis
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = ctx.contentResolver.insert(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values,
-        )!!
-        ctx.contentResolver.openOutputStream(uri)!!.use { out ->
-            bmp.compress(Bitmap.CompressFormat.JPEG, 95, out)
+        val cr = ctx.contentResolver
+        val uri = runCatching { cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull() ?: return null
+        return runCatching {
+            check(cr.openOutputStream(uri)!!.use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) })
+            cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            ContentUris.parseId(uri)
+        }.onFailure {
+            Log.w("Galeri", "gagal menyimpan", it)
+            runCatching { cr.delete(uri, null, null) }
+        }.getOrNull()
+    }
+
+    /** Tanggal dan data kamera. Orientasi sengaja tidak ikut, karena hasil edit sudah tegak. */
+    private val EXIF_KEPT = listOf(
+        ExifInterface.TAG_DATETIME_ORIGINAL,
+        ExifInterface.TAG_DATETIME_DIGITIZED,
+        ExifInterface.TAG_DATETIME,
+        ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+        ExifInterface.TAG_OFFSET_TIME,
+        ExifInterface.TAG_MAKE,
+        ExifInterface.TAG_MODEL,
+        ExifInterface.TAG_EXPOSURE_TIME,
+        ExifInterface.TAG_F_NUMBER,
+        ExifInterface.TAG_FOCAL_LENGTH,
+    )
+
+    private fun readExif(ctx: Context, uri: Uri): Map<String, String> = runCatching {
+        ctx.contentResolver.openInputStream(uri)!!.use { input ->
+            val exif = ExifInterface(input)
+            EXIF_KEPT.mapNotNull { tag -> exif.getAttribute(tag)?.let { tag to it } }.toMap()
         }
-        ContentUris.parseId(uri)
-    }.getOrNull()
+    }.getOrDefault(emptyMap())
+
+    private fun writeExif(ctx: Context, uri: Uri, values: Map<String, String>) {
+        runCatching {
+            ctx.contentResolver.openFileDescriptor(uri, "rw")!!.use { fd ->
+                val exif = ExifInterface(fd.fileDescriptor)
+                values.forEach { (tag, value) -> exif.setAttribute(tag, value) }
+                exif.saveAttributes()
+            }
+        }
+    }
 
     /** Menimpa foto asli. Pemanggil harus sudah mendapat izin tulis dari createWriteRequest. */
     fun overwrite(ctx: Context, uri: Uri, bmp: Bitmap): Boolean = runCatching {
@@ -203,9 +245,12 @@ object MediaRepository {
             "image/webp" -> { format = Bitmap.CompressFormat.WEBP_LOSSLESS; quality = 100 }
             else -> { format = Bitmap.CompressFormat.JPEG; quality = 95 }
         }
-        ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
+        val old = if (format == Bitmap.CompressFormat.JPEG) readExif(ctx, uri) else emptyMap()
+        val ok = ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
             bmp.compress(format, quality, out)
         }
+        if (ok && old.isNotEmpty()) writeExif(ctx, uri, old)
+        ok
     }.getOrDefault(false)
 }
 

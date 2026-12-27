@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Composable
 fun Viewer(
@@ -110,7 +111,7 @@ fun Viewer(
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
-                        model = item.uri,
+                        model = imageOf(item),
                         contentDescription = null,
                         imageLoader = loader,
                         contentScale = ContentScale.Fit,
@@ -132,7 +133,7 @@ fun Viewer(
                 }
             } else {
                 ZoomableImage(
-                    model = item.uri,
+                    model = imageOf(item),
                     loader = loader,
                     onZoomChange = { zoomed = it },
                     onTap = { showUi = !showUi },
@@ -322,4 +323,16 @@ private fun share(ctx: Context, item: MediaItem) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     ctx.startActivity(Intent.createChooser(send, null))
+}
+
+/** Permintaan gambar yang ikut berubah saat isi file berubah, supaya hasil edit langsung terlihat. */
+@Composable
+fun imageOf(item: MediaItem): ImageRequest {
+    val ctx = LocalContext.current
+    return remember(item.uri, item.generation) {
+        ImageRequest.Builder(ctx)
+            .data(item.uri)
+            .setParameter("versi", item.generation)
+            .build()
+    }
 }

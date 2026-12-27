@@ -191,7 +191,7 @@ fun MediaGrid(
                             ),
                     ) {
                         AsyncImage(
-                            model = m.uri,
+                            model = imageOf(m),
                             contentDescription = m.name,
                             imageLoader = loader,
                             contentScale = ContentScale.Crop,
@@ -327,7 +327,7 @@ fun AlbumList(
             items(albums, key = { it.id }) { a ->
                 Column(Modifier.clickable { onOpen(a.id) }) {
                     AsyncImage(
-                        model = a.cover.uri,
+                        model = imageOf(a.cover),
                         contentDescription = a.name,
                         imageLoader = loader,
                         contentScale = ContentScale.Crop,

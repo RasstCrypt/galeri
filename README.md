@@ -30,7 +30,7 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Viewer layar penuh**: geser antar foto, cubit atau ketuk dua kali untuk zoom.
 - **Pemutar video** di dalam aplikasi: geser durasi, ketuk dua kali di kiri atau kanan untuk lompat 10 detik, bisukan, dan mode landscape.
 - **Bagikan dan hapus** langsung dari viewer. Hapus selalu meminta konfirmasi Android.
-- **Editor foto**: potong, blur area, tambah teks, dan pena, dengan tombol Urungkan.
+- **Editor foto**: potong (bebas, 1:1, 4:5, 9:16, 16:9), putar dan balik, atur warna dengan filter, blur area, teks yang bisa digeser dan diubah, serta pena. Ada tombol Urungkan dan Ulangi, dan hasilnya disimpan pada resolusi asli.
 
 ## Cara pasang
 
@@ -45,7 +45,7 @@ Butuh Android 11 (API 30) atau lebih baru.
 - Kunci tab **Pribadi** hanya berlaku di dalam aplikasi ini. Filenya tidak dienkripsi dan tetap terlihat di aplikasi galeri lain.
 - Kunci itu memakai kunci layar HP. Kalau HP belum punya PIN atau sidik jari, tab Pribadi tidak terkunci.
 - **Timpa asli** mengganti foto aslinya dan tidak bisa dikembalikan. Pilih **Salinan baru** kalau ragu.
-- Hasil edit maksimal 2048 piksel pada sisi terpanjang.
+- Foto yang sangat besar bisa disimpan sedikit lebih kecil kalau memori HP tidak cukup.
 - Daftar favorit dan foto tersembunyi ikut hilang kalau aplikasi dihapus. File fotonya tetap ada.
 - Format video yang didukung tergantung HP. Kalau tidak bisa diputar, tersedia tombol untuk membukanya di aplikasi lain.
 
@@ -82,6 +82,7 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 | `Cari.kt` | Pencarian, filter, dan info foto |
 | `Viewer.kt` | Viewer layar penuh dan zoom |
 | `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
-| `Editor.kt` | Editor foto |
+| `Editor.kt` | Tampilan editor foto |
+| `EditOps.kt` | Langkah edit dan render resolusi penuh |
 
 Dibuat oleh [RasstCrypt](https://github.com/RasstCrypt).

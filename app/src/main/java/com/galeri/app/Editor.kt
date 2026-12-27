@@ -1,11 +1,6 @@
 package com.galeri.app
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -14,22 +9,27 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,37 +52,60 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import android.graphics.Canvas as AndroidCanvas
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-enum class EditMode(val label: String) {
-    Potong("Potong"),
-    Blur("Blur"),
-    Teks("Teks"),
-    Pena("Pena"),
+enum class EditMode { Potong, Putar, Warna, Blur, Teks, Pena }
+
+private enum class Ratio(val label: String, val value: Float?) {
+    Bebas("Bebas", null),
+    Persegi("1:1", 1f),
+    Potret("4:5", 4f / 5f),
+    Story("9:16", 9f / 16f),
+    Lebar("16:9", 16f / 9f),
 }
 
-private const val MAX_EDIT_SIDE = 2048
-private const val MAX_UNDO = 5
+private val Presets = listOf(
+    "Asli" to EditOp.Adjust(),
+    "Cerah" to EditOp.Adjust(brightness = 0.2f, contrast = 0.1f, saturation = 0.15f),
+    "Hitam putih" to EditOp.Adjust(contrast = 0.15f, saturation = -1f),
+    "Hangat" to EditOp.Adjust(warmth = 0.6f, saturation = 0.1f),
+    "Dingin" to EditOp.Adjust(warmth = -0.6f),
+    "Tajam" to EditOp.Adjust(contrast = 0.5f, saturation = 0.1f),
+)
+
+private const val PREVIEW_SIDE = 2048
+private const val MIN_CROP = 0.03f
 
 private val Palette = listOf(
     Color.White,
@@ -95,23 +117,36 @@ private val Palette = listOf(
     Color(0xFFFF2D92),
 )
 
-private fun decodeForEdit(ctx: Context, uri: Uri): Bitmap? = runCatching {
-    val source = ImageDecoder.createSource(ctx.contentResolver, uri)
-    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        decoder.isMutableRequired = true
-        val w = info.size.width
-        val h = info.size.height
-        val longSide = max(w, h)
-        if (longSide > MAX_EDIT_SIDE) {
-            val s = MAX_EDIT_SIDE.toFloat() / longSide
-            decoder.setTargetSize(
-                (w * s).roundToInt().coerceAtLeast(1),
-                (h * s).roundToInt().coerceAtLeast(1),
-            )
-        }
+private val Full = Rect(0f, 0f, 1f, 1f)
+
+/** Area terbesar dengan rasio [ratio] (lebar/tinggi) di tengah foto, dalam pecahan. */
+private fun centered(ratio: Float, w: Int, h: Int): Rect {
+    val k = ratio * h / w
+    val cw = min(1f, k)
+    val ch = min(1f, 1f / k)
+    return Rect((1 - cw) / 2, (1 - ch) / 2, (1 + cw) / 2, (1 + ch) / 2)
+}
+
+/** Kotak dari sudut tetap [a] ke jari [p]; [k] adalah lebar/tinggi dalam pecahan kalau rasio dikunci. */
+private fun boxFrom(a: Offset, p: Offset, k: Float?): Rect {
+    val right = p.x >= a.x
+    val down = p.y >= a.y
+    var w = abs(p.x - a.x)
+    var h = abs(p.y - a.y)
+    if (k != null) {
+        w = max(w, h * k).coerceIn(MIN_CROP, 1f)
+        val maxW = if (right) 1f - a.x else a.x
+        val maxH = if (down) 1f - a.y else a.y
+        w = min(w, min(maxW, maxH * k))
+        h = w / k
     }
-}.getOrNull()
+    return Rect(
+        if (right) a.x else a.x - w,
+        if (down) a.y else a.y - h,
+        if (right) a.x + w else a.x,
+        if (down) a.y + h else a.y,
+    )
+}
 
 @Composable
 fun Editor(
@@ -123,148 +158,187 @@ fun Editor(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    var base by remember { mutableStateOf<Bitmap?>(null) }
     var bmp by remember { mutableStateOf<Bitmap?>(null) }
-    val undo = remember { mutableStateListOf<Bitmap>() }
-    var version by remember { mutableIntStateOf(0) }
-    var mode by remember { mutableStateOf(EditMode.Pena) }
+    var ops by remember { mutableStateOf<List<EditOp>>(emptyList()) }
+    // Langkah yang sudah terlihat di bmp; sisanya masih dirender di latar
+    var drawn by remember { mutableStateOf<List<EditOp>>(emptyList()) }
+    val past = remember { mutableStateListOf<List<EditOp>>() }
+    val future = remember { mutableStateListOf<List<EditOp>>() }
+    var job by remember { mutableStateOf<Job?>(null) }
+
+    var mode by remember { mutableStateOf(EditMode.Potong) }
     var penColor by remember { mutableStateOf(Color(0xFFFF3B30)) }
     var strokeFrac by remember { mutableFloatStateOf(0.012f) }
+    var textFrac by remember { mutableFloatStateOf(0.06f) }
     var selection by remember { mutableStateOf<Rect?>(null) }
+    var ratio by remember { mutableStateOf(Ratio.Bebas) }
     val pen = remember { mutableStateListOf<Offset>() }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
-    var textAt by remember { mutableStateOf<Offset?>(null) }
+    // Belum menjadi langkah: masih bisa digeser atau diubah
+    var draft by remember { mutableStateOf<EditOp.Label?>(null) }
+    var adjust by remember { mutableStateOf(EditOp.Adjust()) }
+
+    var typing by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
     var showDiscard by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     LaunchedEffect(item.id) {
-        val b = withContext(Dispatchers.IO) { decodeForEdit(ctx, item.uri) }
-        if (b == null) failed = true else bmp = b
+        val b = withContext(Dispatchers.IO) {
+            runCatching { decodeEditable(ctx, item.uri, PREVIEW_SIDE, Long.MAX_VALUE) }.getOrNull()
+        }
+        base = b
+        bmp = b
+        failed = b == null
     }
 
-    // ---------- operasi pada bitmap ----------
+    // ---------- langkah edit ----------
 
-    fun push() {
-        bmp?.copy(Bitmap.Config.ARGB_8888, true)?.let {
-            undo.add(it)
-            if (undo.size > MAX_UNDO) undo.removeAt(0)
+    fun show(next: List<EditOp>) {
+        val b = base ?: return
+        val shown = bmp ?: return
+        // Kalau hanya menambah langkah, cukup lanjutkan dari gambar yang sekarang
+        val extends = next.size >= drawn.size && next.subList(0, drawn.size) == drawn
+        val from = if (extends) shown else b
+        val todo = if (extends) next.drop(drawn.size) else next
+        ops = next
+        job?.cancel()
+        job = scope.launch {
+            val out = withContext(Dispatchers.Default) {
+                if (todo.isEmpty()) from else renderOps(from.copy(Bitmap.Config.ARGB_8888, true), todo)
+            }
+            bmp = out
+            drawn = next
         }
+    }
+
+    fun commit(next: List<EditOp>) {
+        past.add(ops)
+        future.clear()
+        show(next)
+    }
+
+    /** Teks dan warna yang masih dalam pengaturan dijadikan langkah tetap. */
+    fun settle(): List<EditOp> {
+        val d = draft
+        val a = adjust
+        val next = ops + listOfNotNull(d, a.takeIf { !it.isNeutral })
+        if (next.size != ops.size) commit(next)
+        draft = null
+        adjust = EditOp.Adjust()
+        return next
     }
 
     fun undoLast() {
-        if (undo.isNotEmpty()) {
-            bmp = undo.removeAt(undo.lastIndex)
-            selection = null
-            pen.clear()
-            version++
+        when {
+            draft != null -> draft = null
+            !adjust.isNeutral -> adjust = EditOp.Adjust()
+            past.isNotEmpty() -> {
+                future.add(ops)
+                show(past.removeAt(past.lastIndex))
+            }
         }
+        selection = null
     }
+
+    fun redoLast() {
+        if (future.isEmpty()) return
+        past.add(ops)
+        show(future.removeAt(future.lastIndex))
+        selection = null
+    }
+
+    val changed = ops.isNotEmpty() || draft != null || !adjust.isNeutral
 
     fun requestClose() {
-        if (undo.isNotEmpty()) showDiscard = true else onClose()
+        if (changed) showDiscard = true else onClose()
     }
 
-    fun commitStroke() {
-        val b = bmp
-        if (b == null || pen.isEmpty()) {
-            pen.clear()
-            return
-        }
-        push()
-        val argb = penColor.toArgb()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = argb
-            style = Paint.Style.STROKE
-            strokeWidth = strokeFrac * max(b.width, b.height)
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val path = android.graphics.Path()
-        pen.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
-        if (pen.size == 1) path.lineTo(pen[0].x + 0.1f, pen[0].y)
-        AndroidCanvas(b).drawPath(path, paint)
+    fun openMode(m: EditMode) {
+        settle()
+        mode = m
+        selection = null
+        ratio = Ratio.Bebas
         pen.clear()
-        version++
     }
 
-    fun applyBlur() {
-        val b = bmp ?: return
+    fun applySelection() {
         val r = selection ?: return
-        val x = r.left.roundToInt().coerceIn(0, b.width - 1)
-        val y = r.top.roundToInt().coerceIn(0, b.height - 1)
-        val w = r.width.roundToInt().coerceAtMost(b.width - x)
-        val h = r.height.roundToInt().coerceAtMost(b.height - y)
-        if (w < 8 || h < 8) return
-        push()
-        val region = Bitmap.createBitmap(b, x, y, w, h)
-        val f = max(6, max(w, h) / 32)
-        val small = Bitmap.createScaledBitmap(region, max(1, w / f), max(1, h / f), true)
-        val big = Bitmap.createScaledBitmap(small, w, h, true)
-        AndroidCanvas(b).drawBitmap(big, x.toFloat(), y.toFloat(), null)
+        if (r.width < MIN_CROP / 2 || r.height < MIN_CROP / 2) return
+        commit(ops + if (mode == EditMode.Potong) EditOp.Crop(r, ratio.value) else EditOp.Blur(r))
         selection = null
-        version++
+        ratio = Ratio.Bebas
     }
 
-    fun applyCrop() {
-        val b = bmp ?: return
-        val r = selection ?: return
-        val x = r.left.roundToInt().coerceIn(0, b.width - 1)
-        val y = r.top.roundToInt().coerceIn(0, b.height - 1)
-        val w = r.width.roundToInt().coerceAtMost(b.width - x)
-        val h = r.height.roundToInt().coerceAtMost(b.height - y)
-        if (w < 8 || h < 8) return
-        push()
-        val cropped = Bitmap.createBitmap(b, x, y, w, h).copy(Bitmap.Config.ARGB_8888, true)
-        if (cropped != null) bmp = cropped
-        selection = null
-        version++
-    }
-
-    fun applyText(text: String, at: Offset) {
-        val b = bmp ?: return
-        push()
-        val size = strokeFrac * max(b.width, b.height) * 4f
-        val argb = penColor.toArgb()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = argb
-            textSize = size
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            setShadowLayer(size / 12f, 0f, 0f, 0xAA000000.toInt())
-        }
-        val canvas = AndroidCanvas(b)
-        text.lines().forEachIndexed { i, line ->
-            canvas.drawText(line, at.x, at.y + i * size * 1.15f, paint)
-        }
-        version++
-    }
-
-    fun saveCopy() {
-        val b = bmp ?: return
+    /** Merender foto asli dengan semua langkah, lalu menyerahkannya ke [use]. */
+    fun export(use: suspend (Bitmap) -> Unit) {
+        val all = settle()
         busy = true
         scope.launch {
-            val id = withContext(Dispatchers.IO) { MediaRepository.saveBitmap(ctx, b) }
+            val out = withContext(Dispatchers.Default) { renderFull(ctx, item.uri, all) }
+            if (out == null) {
+                Toast.makeText(ctx, "Gagal menyimpan", Toast.LENGTH_SHORT).show()
+            } else {
+                use(out)
+            }
             busy = false
-            Toast.makeText(
-                ctx,
-                if (id != null) "Disimpan sebagai salinan baru di Pictures/Galeri" else "Gagal menyimpan",
-                Toast.LENGTH_SHORT,
-            ).show()
-            if (id != null) onSavedCopy(id)
         }
     }
 
-    // ---------- koordinat layar <-> foto ----------
+    fun saveCopy() = export { out ->
+        val id = withContext(Dispatchers.IO) { MediaRepository.saveBitmap(ctx, out) }
+        Toast.makeText(
+            ctx,
+            if (id != null) "Disimpan di Pictures/Galeri (${out.width} × ${out.height})" else "Gagal menyimpan",
+            Toast.LENGTH_SHORT,
+        ).show()
+        if (id != null) onSavedCopy(id)
+    }
 
-    fun toImage(pos: Offset, b: Bitmap): Offset {
+    // ---------- koordinat layar <-> foto (pecahan 0..1) ----------
+
+    fun toImage(pos: Offset): Offset {
+        val b = bmp ?: return Offset.Zero
         val s = min(boxSize.width.toFloat() / b.width, boxSize.height.toFloat() / b.height)
-        val ox = (boxSize.width - b.width * s) / 2f
-        val oy = (boxSize.height - b.height * s) / 2f
+        val w = b.width * s
+        val h = b.height * s
         return Offset(
-            ((pos.x - ox) / s).coerceIn(0f, b.width.toFloat()),
-            ((pos.y - oy) / s).coerceIn(0f, b.height.toFloat()),
+            ((pos.x - (boxSize.width - w) / 2f) / w).coerceIn(0f, 1f),
+            ((pos.y - (boxSize.height - h) / 2f) / h).coerceIn(0f, 1f),
         )
+    }
+
+    fun fractionOf(px: Offset): Offset {
+        val b = bmp ?: return Offset.Zero
+        val s = min(boxSize.width.toFloat() / b.width, boxSize.height.toFloat() / b.height)
+        return Offset(px.x / (b.width * s), px.y / (b.height * s))
+    }
+
+    fun tapText(pos: Offset) {
+        val b = bmp ?: return
+        val p = toImage(pos)
+        fun hit(l: EditOp.Label) = labelBounds(l, b.width.toFloat(), b.height.toFloat())
+            .contains(Offset(p.x * b.width, p.y * b.height))
+        val d = draft
+        if (d != null) {
+            if (hit(d)) typing = true else settle()
+            return
+        }
+        // Teks yang sudah ditaruh bisa diambil lagi selama foto belum dipotong atau diputar sesudahnya
+        val from = ops.indexOfLast { it.changesShape } + 1
+        val i = (ops.lastIndex downTo from).firstOrNull { n -> (ops[n] as? EditOp.Label)?.let { hit(it) } == true }
+        if (i != null) {
+            val label = ops[i] as EditOp.Label
+            commit(ops.filterIndexed { n, _ -> n != i })
+            draft = label
+            textFrac = label.size
+            penColor = Color(label.color)
+        } else {
+            draft = EditOp.Label("", p, textFrac, penColor.toArgb())
+            typing = true
+        }
     }
 
     BackHandler { requestClose() }
@@ -292,7 +366,14 @@ fun Editor(
                 )
             }
             Box(Modifier.weight(1f))
-            TextButton(onClick = { undoLast() }, enabled = undo.isNotEmpty()) { Text("Urungkan") }
+            val canUndo = !busy && (past.isNotEmpty() || draft != null || !adjust.isNeutral)
+            val canRedo = !busy && future.isNotEmpty()
+            IconButton(onClick = { undoLast() }, enabled = canUndo) {
+                Icon(painterResource(R.drawable.ic_undo), "Urungkan", tint = if (canUndo) Color.White else Color.DarkGray)
+            }
+            IconButton(onClick = { redoLast() }, enabled = canRedo) {
+                Icon(painterResource(R.drawable.ic_redo), "Ulangi", tint = if (canRedo) Color.White else Color.DarkGray)
+            }
             Button(
                 onClick = { showSave = true },
                 enabled = bmp != null && !busy,
@@ -307,110 +388,181 @@ fun Editor(
                 .fillMaxWidth()
                 .onSizeChanged { boxSize = it }
                 .pointerInput(Unit) {
-                    detectTapGestures { pos ->
-                        val b = bmp
-                        if (b != null && mode == EditMode.Teks) textAt = toImage(pos, b)
-                    }
+                    detectTapGestures { pos -> if (mode == EditMode.Teks && bmp != null) tapText(pos) }
                 }
                 .pointerInput(Unit) {
-                    var start = Offset.Zero
+                    val reach = 32.dp.toPx()
+                    var anchor = Offset.Zero
+                    var moving = false
                     detectDragGestures(
                         onDragStart = { pos ->
-                            bmp?.let { b ->
-                                val p = toImage(pos, b)
-                                when (mode) {
-                                    EditMode.Pena -> {
-                                        pen.clear()
-                                        pen.add(p)
+                            val b = bmp
+                            val p = toImage(pos)
+                            if (b != null) when (mode) {
+                                EditMode.Pena -> {
+                                    pen.clear()
+                                    pen.add(p)
+                                }
+                                EditMode.Potong, EditMode.Blur -> {
+                                    val near = fractionOf(Offset(reach, reach))
+                                    val r = selection
+                                    val corner = r?.let {
+                                        listOf(
+                                            it.topLeft to it.bottomRight, it.bottomRight to it.topLeft,
+                                            it.topRight to it.bottomLeft, it.bottomLeft to it.topRight,
+                                        ).firstOrNull { (c, _) -> abs(c.x - p.x) < near.x && abs(c.y - p.y) < near.y }
                                     }
-                                    EditMode.Potong, EditMode.Blur -> {
-                                        start = p
+                                    moving = false
+                                    if (corner != null) {
+                                        anchor = corner.second
+                                    } else if (r != null && r.contains(p) && r != Full) {
+                                        moving = true
+                                    } else {
+                                        anchor = p
                                         selection = Rect(p, p)
                                     }
-                                    else -> {}
                                 }
+                                else -> {}
                             }
                         },
-                        onDrag = { change, _ ->
-                            bmp?.let { b ->
-                                val p = toImage(change.position, b)
-                                when (mode) {
-                                    EditMode.Pena -> {
-                                        change.consume()
-                                        pen.add(p)
-                                    }
-                                    EditMode.Potong, EditMode.Blur -> {
-                                        change.consume()
-                                        selection = Rect(
-                                            min(start.x, p.x), min(start.y, p.y),
-                                            max(start.x, p.x), max(start.y, p.y),
+                        onDrag = { change, amount ->
+                            val b = bmp
+                            val p = toImage(change.position)
+                            if (b != null) when (mode) {
+                                EditMode.Pena -> {
+                                    change.consume()
+                                    pen.add(p)
+                                }
+                                EditMode.Potong, EditMode.Blur -> {
+                                    change.consume()
+                                    val r = selection
+                                    if (moving && r != null) {
+                                        val d = fractionOf(amount)
+                                        selection = r.translate(
+                                            d.x.coerceIn(-r.left, max(-r.left, 1f - r.right)),
+                                            d.y.coerceIn(-r.top, max(-r.top, 1f - r.bottom)),
                                         )
+                                    } else {
+                                        val k = ratio.value?.takeIf { mode == EditMode.Potong }?.let { it * b.height / b.width }
+                                        selection = boxFrom(anchor, p, k)
                                     }
-                                    else -> {}
                                 }
+                                EditMode.Teks -> draft?.let {
+                                    change.consume()
+                                    val d = fractionOf(amount)
+                                    draft = it.copy(
+                                        center = Offset(
+                                            (it.center.x + d.x).coerceIn(0f, 1f),
+                                            (it.center.y + d.y).coerceIn(0f, 1f),
+                                        ),
+                                    )
+                                }
+                                else -> {}
                             }
                         },
-                        onDragEnd = { if (mode == EditMode.Pena) commitStroke() },
+                        onDragEnd = {
+                            if (mode == EditMode.Pena && pen.isNotEmpty()) {
+                                commit(ops + EditOp.Stroke(pen.toList(), strokeFrac, penColor.toArgb()))
+                                pen.clear()
+                            }
+                        },
                         onDragCancel = { pen.clear() },
                     )
                 },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val v = version
                 val b = bmp
-                if (b != null && v >= 0) {
+                if (b != null) {
                     val s = min(size.width / b.width, size.height / b.height)
                     val dw = (b.width * s).roundToInt()
                     val dh = (b.height * s).roundToInt()
                     val ox = ((size.width - dw) / 2f).roundToInt()
                     val oy = ((size.height - dh) / 2f).roundToInt()
+                    // Langkah yang belum selesai dirender tetap digambar, supaya tidak berkedip
+                    val waiting = if (ops.size > drawn.size && ops.subList(0, drawn.size) == drawn) {
+                        ops.drop(drawn.size).takeWhile { !it.changesShape }
+                    } else {
+                        emptyList()
+                    }
+                    val tone = waiting.filterIsInstance<EditOp.Adjust>().firstOrNull() ?: adjust
                     drawImage(
                         b.asImageBitmap(),
                         dstOffset = IntOffset(ox, oy),
                         dstSize = IntSize(dw, dh),
+                        colorFilter = if (tone.isNeutral) null else ColorFilter.colorMatrix(ColorMatrix(tone.matrix())),
                     )
-                    if (pen.size > 1) {
+                    fun line(points: List<Offset>, width: Float, color: Color) {
                         val path = Path()
-                        pen.forEachIndexed { i, p ->
-                            val x = ox + p.x * s
-                            val y = oy + p.y * s
+                        points.forEachIndexed { i, p ->
+                            val x = ox + p.x * dw
+                            val y = oy + p.y * dh
                             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                         }
                         drawPath(
                             path,
-                            penColor,
-                            style = Stroke(
-                                width = strokeFrac * max(b.width, b.height) * s,
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
-                            ),
+                            color,
+                            style = Stroke(width * max(dw, dh), cap = StrokeCap.Round, join = StrokeJoin.Round),
                         )
                     }
+                    waiting.forEach { op ->
+                        when (op) {
+                            is EditOp.Stroke -> line(op.points, op.width, Color(op.color))
+                            is EditOp.Label -> translate(ox.toFloat(), oy.toFloat()) {
+                                drawLabel(drawContext.canvas.nativeCanvas, op, dw.toFloat(), dh.toFloat())
+                            }
+                            else -> {}
+                        }
+                    }
+                    if (pen.size > 1) line(pen, strokeFrac, penColor)
+                    draft?.takeIf { it.text.isNotEmpty() }?.let { l ->
+                        translate(ox.toFloat(), oy.toFloat()) {
+                            drawLabel(drawContext.canvas.nativeCanvas, l, dw.toFloat(), dh.toFloat())
+                            val r = labelBounds(l, dw.toFloat(), dh.toFloat())
+                            drawRect(
+                                Color.White,
+                                r.topLeft,
+                                r.size,
+                                style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))),
+                            )
+                        }
+                    }
                     selection?.let { r ->
-                        drawRect(
-                            Color.White,
-                            topLeft = Offset(ox + r.left * s, oy + r.top * s),
-                            size = Size(r.width * s, r.height * s),
-                            style = Stroke(width = 3f),
-                        )
+                        val a = Offset(ox + r.left * dw, oy + r.top * dh)
+                        val z = Size(r.width * dw, r.height * dh)
+                        if (mode == EditMode.Potong) {
+                            clipRect(a.x, a.y, a.x + z.width, a.y + z.height, ClipOp.Difference) {
+                                drawRect(Color(0xAA000000), Offset(ox.toFloat(), oy.toFloat()), Size(dw.toFloat(), dh.toFloat()))
+                            }
+                            for (i in 1..2) {
+                                val x = a.x + z.width * i / 3
+                                val y = a.y + z.height * i / 3
+                                drawLine(Color(0x66FFFFFF), Offset(x, a.y), Offset(x, a.y + z.height), 1.5f)
+                                drawLine(Color(0x66FFFFFF), Offset(a.x, y), Offset(a.x + z.width, y), 1.5f)
+                            }
+                        }
+                        drawRect(Color.White, a, z, style = Stroke(width = 3f))
+                        for (cx in listOf(a.x, a.x + z.width)) {
+                            for (cy in listOf(a.y, a.y + z.height)) drawCircle(Color.White, 6.dp.toPx(), Offset(cx, cy))
+                        }
                     }
                 }
             }
-            if (bmp == null && !failed) CircularProgressIndicator()
+            if ((bmp == null && !failed) || busy) CircularProgressIndicator()
             if (failed) Text("Foto tidak bisa dibuka untuk diedit", color = Color.White)
         }
 
         // Pilihan mode
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
             EditMode.entries.forEach { m ->
-                TextButton(onClick = {
-                    mode = m
-                    selection = null
-                    pen.clear()
-                }) {
+                TextButton(onClick = { openMode(m) }, enabled = bmp != null && !busy) {
                     Text(
-                        m.label,
+                        m.name,
                         color = if (mode == m) MaterialTheme.colorScheme.primary else Color.White,
                         fontWeight = if (mode == m) FontWeight.Bold else FontWeight.Normal,
                     )
@@ -425,53 +577,65 @@ fun Editor(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             when (mode) {
-                EditMode.Pena, EditMode.Teks -> {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        Palette.forEach { c ->
-                            Box(
-                                Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(c)
-                                    .border(
-                                        if (penColor == c) 3.dp else 1.dp,
-                                        if (penColor == c) MaterialTheme.colorScheme.primary else Color.Gray,
-                                        CircleShape,
-                                    )
-                                    .clickable { penColor = c },
-                            )
-                        }
+                EditMode.Pena -> {
+                    ColorRow(penColor) { penColor = it }
+                    Slider(value = strokeFrac, onValueChange = { strokeFrac = it }, valueRange = 0.004f..0.04f)
+                    Hint("Atur tebal garis, lalu gambar di foto")
+                }
+                EditMode.Teks -> {
+                    ColorRow(penColor) { c ->
+                        penColor = c
+                        draft = draft?.copy(color = c.toArgb())
                     }
                     Slider(
-                        value = strokeFrac,
-                        onValueChange = { strokeFrac = it },
-                        valueRange = 0.004f..0.04f,
+                        value = textFrac,
+                        onValueChange = {
+                            textFrac = it
+                            draft = draft?.copy(size = it)
+                        },
+                        valueRange = 0.02f..0.2f,
                     )
-                    Text(
-                        if (mode == EditMode.Teks) "Atur ukuran teks, lalu ketuk foto untuk menaruhnya" else "Atur tebal garis, lalu gambar di foto",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                EditMode.Potong, EditMode.Blur -> {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "Seret di foto untuk memilih area",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            enabled = selection != null,
-                            onClick = { if (mode == EditMode.Potong) applyCrop() else applyBlur() },
-                        ) { Text("Terapkan") }
+                    if (draft != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Hint("Seret untuk menggeser", Modifier.weight(1f))
+                            TextButton(onClick = { draft = null }) { Text("Hapus teks") }
+                            Button(onClick = { settle() }) { Text("Selesai") }
+                        }
+                    } else {
+                        Hint("Ketuk foto untuk menulis. Ketuk teks yang sudah ada untuk mengubahnya.")
                     }
+                }
+                EditMode.Potong -> {
+                    Chips(Ratio.entries.map { it.label }, ratio.label) { label ->
+                        val x = Ratio.entries.first { it.label == label }
+                        ratio = x
+                        val b = bmp
+                        selection = if (b != null && x.value != null) centered(x.value, b.width, b.height) else null
+                    }
+                    ApplyRow(
+                        if (selection == null) "Seret di foto untuk memilih area" else "Seret sudut untuk mengubah ukuran",
+                        selection != null,
+                    ) { applySelection() }
+                }
+                EditMode.Blur -> ApplyRow("Seret di foto untuk memilih area", selection != null) { applySelection() }
+                EditMode.Putar -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(onClick = { commit(ops + EditOp.Rotate(3)) }) { Text("Putar kiri") }
+                        TextButton(onClick = { commit(ops + EditOp.Rotate(1)) }) { Text("Putar kanan") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(onClick = { commit(ops + EditOp.Flip(true)) }) { Text("Balik mendatar") }
+                        TextButton(onClick = { commit(ops + EditOp.Flip(false)) }) { Text("Balik tegak") }
+                    }
+                }
+                EditMode.Warna -> {
+                    Chips(Presets.map { it.first }, Presets.firstOrNull { it.second == adjust }?.first) { name ->
+                        adjust = Presets.first { it.first == name }.second
+                    }
+                    LabeledSlider("Kecerahan", adjust.brightness) { adjust = adjust.copy(brightness = it) }
+                    LabeledSlider("Kontras", adjust.contrast) { adjust = adjust.copy(contrast = it) }
+                    LabeledSlider("Warna", adjust.saturation) { adjust = adjust.copy(saturation = it) }
+                    LabeledSlider("Kehangatan", adjust.warmth) { adjust = adjust.copy(warmth = it) }
                 }
             }
         }
@@ -479,12 +643,16 @@ fun Editor(
 
     // ---------- dialog ----------
 
-    val ta = textAt
-    if (ta != null) {
-        var text by remember { mutableStateOf("") }
+    val d = draft
+    if (typing && d != null) {
+        var text by remember { mutableStateOf(d.text) }
+        val cancel = {
+            if (d.text.isEmpty()) draft = null
+            typing = false
+        }
         AlertDialog(
-            onDismissRequest = { textAt = null },
-            title = { Text("Tambah teks") },
+            onDismissRequest = cancel,
+            title = { Text(if (d.text.isEmpty()) "Tambah teks" else "Ubah teks") },
             text = {
                 OutlinedTextField(
                     value = text,
@@ -494,11 +662,11 @@ fun Editor(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (text.isNotBlank()) applyText(text, ta)
-                    textAt = null
-                }) { Text("Tambah") }
+                    draft = if (text.isBlank()) null else d.copy(text = text.trim())
+                    typing = false
+                }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { textAt = null }) { Text("Batal") } },
+            dismissButton = { TextButton(onClick = cancel) { Text("Batal") } },
         )
     }
 
@@ -509,8 +677,7 @@ fun Editor(
             text = {
                 Text(
                     "Salinan baru: foto asli tidak berubah.\n" +
-                        "Timpa asli: foto asli diganti dan tidak bisa dikembalikan.\n\n" +
-                        "Hasil edit dibatasi maksimal 2048 piksel pada sisi terpanjang.",
+                        "Timpa asli: foto asli diganti dan tidak bisa dikembalikan.",
                 )
             },
             confirmButton = {
@@ -518,7 +685,7 @@ fun Editor(
                     TextButton(onClick = { showSave = false }) { Text("Batal") }
                     TextButton(onClick = {
                         showSave = false
-                        bmp?.let { onOverwrite(it) }
+                        export { onOverwrite(it) }
                     }) { Text("Timpa asli") }
                     TextButton(onClick = {
                         showSave = false
@@ -542,5 +709,76 @@ fun Editor(
             },
             dismissButton = { TextButton(onClick = { showDiscard = false }) { Text("Lanjut edit") } },
         )
+    }
+}
+
+@Composable
+private fun Hint(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = MaterialTheme.typography.bodySmall,
+    modifier = modifier,
+)
+
+@Composable
+private fun ApplyRow(hint: String, enabled: Boolean, onApply: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Hint(hint, Modifier.weight(1f))
+        Button(enabled = enabled, onClick = onApply) { Text("Terapkan") }
+    }
+}
+
+@Composable
+private fun Chips(labels: List<String>, selected: String?, onPick: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        labels.forEach { l -> FilterChip(selected = l == selected, onClick = { onPick(l) }, label = { Text(l) }) }
+    }
+}
+
+@Composable
+private fun LabeledSlider(label: String, value: Float, onChange: (Float) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            color = Color.White,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.width(92.dp),
+        )
+        Slider(
+            value = value,
+            // Menempel di tengah supaya mudah kembali ke nol
+            onValueChange = { onChange(if (abs(it) < 0.04f) 0f else it) },
+            valueRange = -1f..1f,
+            modifier = Modifier
+                .weight(1f)
+                .height(38.dp)
+                .semantics { contentDescription = label },
+        )
+    }
+}
+
+@Composable
+private fun ColorRow(selected: Color, onPick: (Color) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Palette.forEach { c ->
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(c)
+                    .border(
+                        if (selected == c) 3.dp else 1.dp,
+                        if (selected == c) MaterialTheme.colorScheme.primary else Color.Gray,
+                        CircleShape,
+                    )
+                    .clickable { onPick(c) },
+            )
+        }
     }
 }
