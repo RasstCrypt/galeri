@@ -74,7 +74,8 @@ fun Header(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .height(64.dp)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) {
@@ -154,7 +155,7 @@ fun MediaGrid(
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (m.expiresMs > 0) {
-                        val days = ((m.expiresMs - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
+                        val days = ((m.expiresMs - System.currentTimeMillis() + 86_399_999L) / 86_400_000L).coerceIn(0, 30)
                         Text(
                             "$days hari lagi",
                             color = Color.White,
