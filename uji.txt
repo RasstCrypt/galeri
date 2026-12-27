@@ -1,0 +1,75 @@
+Performing Streamed Install
+Success
+uji/f1.jpg: 1 file pushed, 0 skipped. 61.3 MB/s (5097 bytes in 0.000s)
+uji/f2.jpg: 1 file pushed, 0 skipped. 39.8 MB/s (5096 bytes in 0.000s)
+uji/f3.jpg: 1 file pushed, 0 skipped. 52.5 MB/s (5097 bytes in 0.000s)
+uji/f4.jpg: 1 file pushed, 0 skipped. 90.6 MB/s (5098 bytes in 0.000s)
+uji/f5.jpg: 1 file pushed, 0 skipped. 82.7 MB/s (5097 bytes in 0.000s)
+uji/f6.jpg: 1 file pushed, 0 skipped. 50.3 MB/s (5098 bytes in 0.000s)
+Result: Bundle[{}]
+OK tahan f1.jpg
+OK tap f2.jpg
+LULUS ada: 2 dipilih (pilih banyak)
+OK tap Hapus
+OK dialog sistem
+LULUS tidak ada: f1.jpg (sudah di sampah)
+LULUS ada: f3.jpg (tidak ikut terhapus)
+OK tab Album
+LULUS ada: Sampah (2) (jumlah sampah)
+OK tap Sampah (2)
+LULUS ada: f1.jpg (isi sampah)
+LULUS ada: 30 hari lagi (sisa hari)
+OK tap f1.jpg
+LULUS ada: 1 dipilih (pilih di sampah)
+OK tap Pulihkan
+OK dialog sistem
+LULUS tidak ada: f1.jpg (keluar dari sampah)
+OK tap f2.jpg
+OK tap Hapus permanen
+OK dialog sistem
+LULUS ada: Sampah kosong (hapus permanen)
+f1.jpg
+f3.jpg
+f4.jpg
+f5.jpg
+f6.jpg
+OK tab Foto
+LULUS ada: f1.jpg (dipulihkan)
+LULUS tidak ada: f2.jpg (terhapus permanen)
+OK tahan f3.jpg
+OK tap f4.jpg
+OK tap Suka
+OK tab Favorit
+LULUS ada: f3.jpg (favorit massal)
+LULUS ada: f4.jpg (favorit massal)
+OK tab Foto
+OK tahan f5.jpg
+OK tap f6.jpg
+OK tap Bagikan
+OK tap Sembunyikan
+LULUS tidak ada: f5.jpg (disembunyikan)
+OK tab Pribadi
+LULUS ada: HP ini belum* (tanpa kunci layar)
+LULUS ada: f5.jpg (isi Pribadi)
+Pin set to '1234'
+OK tab Foto
+OK tab Pribadi
+text=""
+text="Buka tab Pribadi"
+-- prompt di atas
+LULUS terkunci
+LULUS ada: Buka kunci (layar terkunci)
+LULUS tidak ada: f5.jpg (tetap terkunci saat batal)
+OK tap Buka kunci
+LULUS ada: f5.jpg (terbuka dengan PIN)
+OK tahan f5.jpg
+OK tap Hapus
+OK dialog sistem
+LULUS ada: Sampah (1) (sampah pribadi)
+OK tab Album
+LULUS ada: Sampah (0) (sampah pribadi tidak bocor)
+OK tab Pribadi
+LULUS ada: f6.jpg (terbuka lagi)
+Warning: Activity not started, its current task has been brought to the front
+LULUS tidak ada: f6.jpg (terkunci setelah pindah app)
+Lock credential cleared
