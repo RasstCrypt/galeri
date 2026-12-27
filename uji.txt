@@ -1,0 +1,122 @@
+Performing Streamed Install
+Success
+restarting adbd as root
+uji/besar.jpg: 1 file pushed, 0 skipped. 199.3 MB/s (440941 bytes in 0.002s)
+uji/kucing.jpg: 1 file pushed, 0 skipped. 171.3 MB/s (13648 bytes in 0.000s)
+OK tap besar.jpg
+OK tap Edit
+OK tap Putar
+OK tap Putar kanan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS putar-kanan ukuran 6000x4000 
+LULUS putar-kanan sudut biru,merah,kuning,hijau 
+LULUS putar-kanan orientasi 1 
+OK tap besar.jpg
+OK tap Edit
+OK tap Putar
+OK tap Balik mendatar
+OK tap Balik tegak
+OK tap Urungkan
+OK tap Urungkan
+OK tap Ulangi
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS balik+urungkan+ulangi ukuran 4000x6000 
+LULUS balik+urungkan+ulangi sudut hijau,merah,kuning,biru 
+OK tap besar.jpg
+OK tap Edit
+OK tap 1:1
+OK tap Terapkan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS potong 1:1 ukuran 4000x4000 
+OK tap besar.jpg
+OK tap Edit
+OK tap 4:5
+OK tap Terapkan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS potong 4:5 ukuran 4000x5000 
+OK tap besar.jpg
+OK tap Edit
+OK tap 9:16
+OK tap Terapkan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS potong 9:16 ukuran 3375x6000 
+OK tap besar.jpg
+OK tap Edit
+OK tap 16:9
+OK tap Terapkan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS potong 16:9 ukuran 4000x2250 
+OK tap besar.jpg
+OK tap Edit
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS tanpa ubah ukuran 4000x6000 
+LULUS tanpa ubah garis ada 
+LULUS tanpa ubah sudut merah,hijau,biru,kuning 
+OK tap besar.jpg
+OK tap Edit
+OK tap Teks
+OK tap OK
+OK tap Selesai
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS teks digeser ukuran 4000x6000 
+LULUS teks digeser putih (0.66, 0.67, 0.17)
+OK tap besar.jpg
+OK tap Edit
+OK tap Warna
+OK tap Hitam putih
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+/home/runner/work/galeri/galeri/uji/cek.py:15: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  def abu(): return all(max(p)-min(p)<8 for p in rgb.resize((40,60)).getdata())
+LULUS hitam putih abu True 
+LULUS hitam putih garis ada 
+OK tap besar.jpg
+OK tap Edit
+OK tap Warna
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS kecerahan terang True 
+OK tap besar.jpg
+OK tap Edit
+OK tap Blur
+OK tap Terapkan
+OK tap Pena
+OK tap Urungkan
+OK tap Simpan
+OK tap Salinan baru
+simpan 2 detik
+LULUS blur dan pena blur ya 
+LULUS blur dan pena garis ada 
+OK tap besar.jpg
+OK tap Edit
+OK tap Putar
+OK tap Putar kiri
+LULUS ada: Buang hasil edit? (konfirmasi keluar)
+OK tap Lanjut edit
+OK tap Simpan
+OK tap Timpa asli
+OK dialog sistem
+/sdcard/Pictures/besar.jpg: 1 file pulled, 0 skipped. 70.5 MB/s (207359 bytes in 0.003s)
+LULUS timpa ukuran 6000x4000 
+LULUS timpa orientasi 1 
+LULUS timpa sudut hijau,kuning,merah,biru 
+LULUS timpa kamera UjiKamera 2026:10:05 09:30:00 
+LULUS layar sesudah timpa hijau,kuning,merah,biru
