@@ -1,0 +1,202 @@
++ P=com.galeri.app
++ mkdir -p hasil
++ adb install -r app/build/outputs/apk/release/app-release.apk
+Performing Streamed Install
+Success
++ adb push uji/tes.mp4 /sdcard/Movies/tes.mp4
+uji/tes.mp4: 1 file pushed, 0 skipped. 12.3 MB/s (7722739 bytes in 0.601s)
++ adb shell content call --method scan_volume --uri content://media --arg external_primary
+Result: Bundle[{}]
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_IMAGES
+
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission: android.permission.READ_MEDIA_IMAGES
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermissionInternal(PermissionManagerService.java:1451)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:1410)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2287)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:249)
+	at android.os.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:98)
+	at android.os.ShellCommand.exec(ShellCommand.java:44)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21646)
+	at android.os.Binder.shellCommand(Binder.java:929)
+	at android.os.Binder.onTransact(Binder.java:813)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4603)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:4305)
+	at android.os.Binder.execTransactInternal(Binder.java:1159)
+	at android.os.Binder.execTransact(Binder.java:1123)
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_VIDEO
+
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission: android.permission.READ_MEDIA_VIDEO
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermissionInternal(PermissionManagerService.java:1451)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:1410)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2287)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:249)
+	at android.os.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:98)
+	at android.os.ShellCommand.exec(ShellCommand.java:44)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21646)
+	at android.os.Binder.shellCommand(Binder.java:929)
+	at android.os.Binder.onTransact(Binder.java:813)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4603)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:4305)
+	at android.os.Binder.execTransactInternal(Binder.java:1159)
+	at android.os.Binder.execTransact(Binder.java:1123)
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission: android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermissionInternal(PermissionManagerService.java:1451)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:1410)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2287)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:249)
+	at android.os.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:98)
+	at android.os.ShellCommand.exec(ShellCommand.java:44)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21646)
+	at android.os.Binder.shellCommand(Binder.java:929)
+	at android.os.Binder.onTransact(Binder.java:813)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4603)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:4305)
+	at android.os.Binder.execTransactInternal(Binder.java:1159)
+	at android.os.Binder.execTransact(Binder.java:1123)
++ for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE
++ adb shell pm grant com.galeri.app android.permission.READ_EXTERNAL_STORAGE
++ sleep 3
++ adb logcat -c
++ adb shell am start -W -n com.galeri.app/.MainActivity
+Starting: Intent { cmp=com.galeri.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.galeri.app/.MainActivity
+TotalTime: 652
+WaitTime: 663
+Complete
++ sleep 6
++ shot 1-grid
++ adb exec-out screencap -p
++ tap Video
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Video
++ XY='41 598'
++ '[' -n '41 598' ']'
++ adb shell input tap 41 598
++ echo 'OK Video 41 598'
+OK Video 41 598
++ return 0
++ sleep 3
++ shot 2-viewer
++ adb exec-out screencap -p
+++ adb shell wm size
+++ grep -o '[0-9]*x[0-9]*'
+++ tail -1
++ S=1080x2340
++ W=1080
++ H=2340
++ tap Putar
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Putar
++ XY='540 1170'
++ '[' -n '540 1170' ']'
++ adb shell input tap 540 1170
++ echo 'OK Putar 540 1170'
+OK Putar 540 1170
++ return 0
++ sleep 1
++ adb shell input tap 540 1170
++ sleep 1
++ shot 3-jeda
++ adb exec-out screencap -p
++ adb shell input tap 849 2131
++ sleep 1
++ shot 4-bisu
++ adb exec-out screencap -p
++ adb shell input tap 640 2131
++ sleep 2
++ shot 5-geser-durasi
++ adb exec-out screencap -p
++ adb shell 'input tap 860 500 & sleep 0.12; input tap 860 500; wait'
++ sleep 2
++ shot 5b-ketuk-dua-kali
++ adb exec-out screencap -p
++ adb shell input tap 981 2131
++ sleep 4
++ shot 6-landscape
++ adb exec-out screencap -p
++ tap Lanjutkan
++ for i in 1 2 3 4 5 6
++ adb shell uiautomator dump /sdcard/u.xml
++ adb pull /sdcard/u.xml u.xml
+++ python3 - Lanjutkan
++ XY='1170 540'
++ '[' -n '1170 540' ']'
++ adb shell input tap 1170 540
++ echo 'OK Lanjutkan 1170 540'
+OK Lanjutkan 1170 540
++ return 0
++ sleep 5
++ shot 7-main-landscape
++ adb exec-out screencap -p
++ adb shell input keyevent HOME
++ sleep 2
++ adb shell am start -n com.galeri.app/.MainActivity
+Starting: Intent { cmp=com.galeri.app/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
++ sleep 3
++ shot 8-kembali
++ adb exec-out screencap -p
++ adb shell input keyevent BACK
++ sleep 3
++ shot 9-setelah-back
++ adb exec-out screencap -p
++ adb logcat -d
++ grep -E 'AndroidRuntime|FATAL|com.galeri'
++ tail -40
++ adb shell pidof com.galeri.app
++ cat hasil/log.txt
+12-27 17:54:40.904  2569  2569 I AndroidRuntime: Using default boot image
+12-27 17:54:40.904  2569  2569 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:40.973  2569  2569 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:54:40.977  2569  2569 D AndroidRuntime: Shutting down VM
+12-27 17:54:41.026  2583  2583 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:41.028  2583  2583 I AndroidRuntime: Using default boot image
+12-27 17:54:41.028  2583  2583 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:41.104  2583  2583 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:54:41.112  2583  2583 D AndroidRuntime: Shutting down VM
+12-27 17:54:43.843  2600  2600 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:43.844  2600  2600 I AndroidRuntime: Using default boot image
+12-27 17:54:43.844  2600  2600 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:43.908  2600  2600 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:54:43.917  2600  2600 D AndroidRuntime: Shutting down VM
+12-27 17:54:44.016   511  2595 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{dc246db u0 com.galeri.app/com.galeri.app.MainActivity}, surfaceController Surface(name=com.galeri.app/com.galeri.app.MainActivity)/@0xf72a2ad
+12-27 17:54:44.076   511  1110 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{dc246db u0 com.galeri.app/com.galeri.app.MainActivity}, surfaceController Surface(name=com.galeri.app/com.galeri.app.MainActivity)/@0xf72a2ad
+12-27 17:54:48.857  2620  2620 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:48.859  2620  2620 I AndroidRuntime: Using default boot image
+12-27 17:54:48.859  2620  2620 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:48.922  2620  2620 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 17:54:49.952  2620  2620 D AndroidRuntime: Shutting down VM
+12-27 17:54:50.487  2636  2636 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:50.489  2636  2636 I AndroidRuntime: Using default boot image
+12-27 17:54:50.489  2636  2636 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:50.553  2636  2636 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:54:50.561  2636  2636 D AndroidRuntime: Shutting down VM
+12-27 17:54:56.328  2655  2655 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:54:56.330  2655  2655 I AndroidRuntime: Using default boot image
+12-27 17:54:56.330  2655  2655 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:54:56.394  2655  2655 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:54:56.398  2655  2655 D AndroidRuntime: Shutting down VM
+12-27 17:54:59.068   511  1597 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.galeri.app/.MainActivity} from uid 2000
+12-27 17:54:59.516   511   552 D ArtManagerInternalImpl: /data/misc/iorapd/com.galeri.app/2/com.galeri.app.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-27 17:55:02.415  2700  2700 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:55:02.417  2700  2700 I AndroidRuntime: Using default boot image
+12-27 17:55:02.417  2700  2700 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:55:02.484  2700  2700 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:55:02.489  2700  2700 D AndroidRuntime: Shutting down VM
+12-27 17:55:02.634   511  1748 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{dc246db u0 com.galeri.app/com.galeri.app.MainActivity}, surfaceController Surface(name=com.galeri.app/com.galeri.app.MainActivity)/@0x14231b7
+12-27 17:55:02.810   511  2595 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{dc246db u0 com.galeri.app/com.galeri.app.MainActivity}, surfaceController Surface(name=com.galeri.app/com.galeri.app.MainActivity)/@0x14231b7
+2374
