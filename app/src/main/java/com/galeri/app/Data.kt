@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.provider.MediaStore.Files.FileColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -134,6 +135,7 @@ object MediaRepository {
         } catch (e: SecurityException) {
             // izin belum diberikan
         } catch (e: RuntimeException) {
+            Log.w("Galeri", "Gagal membaca MediaStore", e)
             // penyimpanan sedang dilepas atau dipasang ulang: jangan crash, coba lagi nanti
             return null
         }

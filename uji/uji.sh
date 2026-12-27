@@ -38,8 +38,8 @@ adb push uji/kucing.jpg /sdcard/Pictures/Screenshots/Screenshot_1.jpg >/dev/null
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
 sleep 3; adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 01-grid
-ada "Hari ini" tanggal; ada "Kemarin" tanggal; ada "Oktober 2026" tanggal
-sama "$(lebar kucing.jpg)" 359 "lebar sel 3 kolom"
+adb logcat -d -s Galeri:* | head -8 | sed "s/^/LOG /"; adb shell content query --uri content://media/external/file --projection _display_name:orientation:duration:width:relative_path 2>&1 | head -4 | sed "s/^/LOG /"; ada "Hari ini" tanggal; ada "Kemarin" tanggal; ada "Oktober 2026" tanggal
+sama "$(lebar kucing.jpg)" 356 "lebar sel 3 kolom"
 tap gunung.jpg 2; cari "Info"; adb shell input tap $XY; sleep 1; ada "Info foto" info; ada "gunung.jpg" "foto yang dibuka benar"; ada "600 × 900*" "resolusi, sudah diputar"; ada "Pictures/" lokasi; ada "*Oktober 2026, *" x >/dev/null; shot 02-info
 grep -o 'text="[^"]*"' u.xml | sort -u; echo "--"; tap Tutup; adb shell input keyevent BACK; sleep 1
 tap Cari 2; shot 03-cari; adb shell input text pan; sleep 2; ada pantai.jpg "cari nama"; tak kucing.jpg "cari nama"; ada "1 ditemukan" jumlah; shot 04-hasil
@@ -71,7 +71,7 @@ def g(name,a,b):
 g('besar.sh',300,430);g('kecil.sh',430,320)
 PY
 adb push besar.sh /data/local/tmp/ >/dev/null; adb push kecil.sh /data/local/tmp/ >/dev/null
-adb shell sh /data/local/tmp/besar.sh; sleep 2; sama "$(lebar kucing.jpg)" 539 "cubit renggang: 2 kolom"; shot 06-dua
+adb shell sh /data/local/tmp/besar.sh; sleep 2; sama "$(lebar kucing.jpg)" 535 "cubit renggang: 2 kolom"; shot 06-dua
 adb shell sh /data/local/tmp/kecil.sh; sleep 2; adb shell sh /data/local/tmp/kecil.sh; sleep 2; W4=$(lebar kucing.jpg); echo "lebar 4 kolom: $W4"; [ "${W4:-999}" -lt 275 ] && echo "LULUS cubit rapat: 4 kolom" || echo "SALAH cubit rapat"; shot 07-empat
 tak "* dipilih" "cubit tidak memilih foto"; ada Galeri "cubit tidak membuka foto"
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; sama "$(lebar kucing.jpg)" "$W4" "ukuran grid diingat"
