@@ -1,47 +1,70 @@
 # Galeri
 
-Aplikasi galeri Android (Kotlin + Jetpack Compose), tema gelap minimalis.
+Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 2,4 MB), tema gelap minimalis, tanpa iklan, dan tanpa izin internet.
+
+[![Build APK](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml/badge.svg)](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml)
+[![Rilis terbaru](https://img.shields.io/github/v/release/RasstCrypt/galeri?label=rilis)](https://github.com/RasstCrypt/galeri/releases/latest)
+![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF)
+
+**[Download APK terbaru](https://github.com/RasstCrypt/galeri/releases/latest/download/galeri.apk)**
 
 ## Fitur
 
-- **Foto**: grid semua foto dan video, urut dari yang terbaru.
-- **Album**: dikelompokkan per folder.
-- **Favorit**: tandai foto dengan tombol Suka di viewer.
-- **Pribadi**: sembunyikan foto dari tab Foto, Album, dan Favorit. Hanya disembunyikan di dalam app: file tetap di tempat asalnya, tidak terkunci, dan tetap terlihat di aplikasi galeri lain.
-- **Viewer**: layar penuh, geser antar foto, cubit untuk zoom, ketuk dua kali untuk zoom cepat, putar video lewat aplikasi pemutar di HP.
-- **Bagikan dan hapus**: hapus meminta konfirmasi dari sistem Android.
-- **Editor foto**: potong, blur (area), teks, dan pena. Ada Urungkan (maksimal 5 langkah).
-  - Saat Simpan, kamu memilih: **Salinan baru** (file baru di Pictures/Galeri, foto asli tetap) atau **Timpa asli** (diganti, tidak bisa dikembalikan).
-  - Resolusi hasil edit dibatasi maksimal 2048 piksel pada sisi terpanjang.
+- **Foto dan video** dalam satu grid, urut dari yang terbaru.
+- **Album** otomatis berdasarkan folder.
+- **Favorit** untuk menandai foto pilihan.
+- **Pribadi** untuk menyembunyikan foto dari tab lain di dalam aplikasi.
+- **Viewer layar penuh**: geser antar foto, cubit atau ketuk dua kali untuk zoom.
+- **Bagikan dan hapus** langsung dari viewer. Hapus selalu meminta konfirmasi Android.
+- **Editor foto**: potong, blur area, tambah teks, dan pena, dengan tombol Urungkan.
 
-## Cara membuat APK (Android Studio)
+## Cara pasang
 
-1. Ekstrak zip, lalu di Android Studio pilih **File > Open** dan pilih folder `galeri`.
-2. Tunggu Gradle sync selesai (butuh internet untuk mengunduh dependensi).
-3. Untuk mencoba cepat: sambungkan HP, lalu tekan **Run**.
-4. Untuk file APK:
-   - **APK kecil (release)**: menu **Build > Select Build Variant**, pilih `release`, lalu **Build > Build Bundle(s) / APK(s) > Build APK(s)**. Hasil: `app/build/outputs/apk/release/app-release.apk`.
-   - **APK debug** (lebih besar): pilih variant `debug`. Hasil: `app/build/outputs/apk/debug/app-debug.apk`.
-5. Salin APK ke HP dan pasang. Android akan meminta izin "pasang dari sumber tidak dikenal".
+1. Unduh `galeri.apk` dari tautan di atas.
+2. Buka filenya di HP. Kalau diminta, izinkan pemasangan dari sumber tidak dikenal.
+3. Buka Galeri, lalu izinkan akses foto dan video.
 
-APK release di proyek ini ditandatangani dengan kunci debug supaya langsung bisa dipasang. Untuk dipublikasikan ke Play Store, buat kunci rilismu sendiri.
+Butuh Android 11 (API 30) atau lebih baru.
 
-Alternatif lewat terminal (perlu Android SDK terpasang): `./gradlew assembleRelease`.
+## Yang perlu diketahui
 
-## Membuat APK lewat GitHub (tanpa Android Studio)
+- Tab **Pribadi** hanya menyembunyikan foto di dalam aplikasi ini. Filenya tidak dikunci dan tetap terlihat di aplikasi galeri lain.
+- **Timpa asli** mengganti foto aslinya dan tidak bisa dikembalikan. Pilih **Salinan baru** kalau ragu.
+- Hasil edit maksimal 2048 piksel pada sisi terpanjang.
+- Daftar favorit dan foto tersembunyi ikut hilang kalau aplikasi dihapus. File fotonya tetap ada.
+- Video diputar lewat aplikasi pemutar yang ada di HP.
 
-Setiap push ke branch `main` menjalankan **Actions > Build APK**. Kalau berhasil, APK (`galeri.apk`) terbit di halaman **Releases**.
+## Izin dan privasi
 
-## Catatan
+Aplikasi hanya meminta izin membaca foto dan video. Tidak ada izin internet, jadi aplikasi ini tidak bisa mengirim foto ke mana pun sendiri.
 
-- Minimal Android 11 (API 30), karena hapus dan timpa foto memakai konfirmasi sistem.
-- Kode ini ditulis tanpa dikompilasi (lingkungan penulisnya tidak punya Android SDK). Kalau build pertama menampilkan error, kirim teks error-nya untuk diperbaiki.
-- Ukuran APK release belum diukur.
+## Build sendiri
 
-## Struktur
+Dengan Android Studio: buka folder proyek, tunggu Gradle sync, lalu **Build > Build APK(s)**.
 
-- `Data.kt`: baca MediaStore, favorit, item tersembunyi, simpan hasil edit.
-- `MainActivity.kt`: izin, navigasi tab, hapus, timpa foto.
-- `Screens.kt`: grid foto, daftar album, tampilan kosong dan izin.
-- `Viewer.kt`: viewer layar penuh dan zoom.
-- `Editor.kt`: editor foto.
+Lewat terminal (JDK 17 dan Android SDK 35):
+
+```bash
+git clone https://github.com/RasstCrypt/galeri.git
+cd galeri
+./gradlew assembleRelease
+```
+
+Hasilnya ada di `app/build/outputs/apk/release/app-release.apk`.
+
+Setiap push ke `main` juga menjalankan GitHub Actions, yang membuat APK dan menerbitkannya di [Releases](https://github.com/RasstCrypt/galeri/releases). APK ditandatangani dengan kunci debug, jadi versi lama mungkin harus dihapus dulu sebelum memasang versi baru.
+
+## Teknologi
+
+Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
+
+| File | Isi |
+|---|---|
+| `MainActivity.kt` | Izin, navigasi tab, hapus, dan timpa foto |
+| `Data.kt` | Baca MediaStore, favorit, item tersembunyi, simpan hasil edit |
+| `Screens.kt` | Grid foto, daftar album, tampilan kosong dan izin |
+| `Viewer.kt` | Viewer layar penuh dan zoom |
+| `Editor.kt` | Editor foto |
+
+Dibuat oleh [RasstCrypt](https://github.com/RasstCrypt).
