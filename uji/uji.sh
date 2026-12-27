@@ -76,4 +76,5 @@ adb shell sh /data/local/tmp/kecil.sh; sleep 2; adb shell sh /data/local/tmp/kec
 tak "* dipilih" "cubit tidak memilih foto"; ada Galeri "cubit tidak membuka foto"
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; sama "$(lebar kucing.jpg)" "$W4" "ukuran grid diingat"
 lama kucing.jpg; tap rapat.jpg; ada "2 dipilih" "pilih banyak masih jalan"; adb shell input keyevent BACK
+sleep 1; adb push uji/pantai.jpg /sdcard/Pictures/baru.jpg >/dev/null; adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null; sleep 4; ada baru.jpg "foto baru muncul sendiri"
 adb logcat -d | grep -E "FATAL|E AndroidRuntime" | head -20

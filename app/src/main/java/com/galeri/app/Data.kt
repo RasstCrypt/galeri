@@ -5,16 +5,21 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.provider.MediaStore.Files.FileColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -204,6 +209,10 @@ object MediaRepository {
     }.getOrDefault(false)
 }
 
+private const val OBSERVER_DELAY_MS = 600L
+private const val RETRY_COUNT = 5
+private const val RETRY_DELAY_MS = 2_000L
+
 class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _items = MutableStateFlow<List<MediaItem>>(emptyList())
@@ -228,13 +237,36 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         MediaRepository.saveColumns(getApplication<Application>(), next)
     }
 
-    fun refresh() {
+    private var loading: Job? = null
+
+    // Foto baru atau yang dihapus aplikasi lain langsung terlihat tanpa membuka ulang app
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = refresh(OBSERVER_DELAY_MS)
+    }
+
+    init {
+        app.contentResolver.registerContentObserver(MediaStore.Files.getContentUri("external"), true, observer)
+    }
+
+    override fun onCleared() {
+        getApplication<Application>().contentResolver.unregisterContentObserver(observer)
+    }
+
+    fun refresh(delayMs: Long = 0) {
         val ctx = getApplication<Application>()
         _favs.value = MediaRepository.favorites(ctx)
         _hidden.value = MediaRepository.hidden(ctx)
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { MediaRepository.load(ctx) }?.let { _items.value = it }
-            withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }?.let { _trash.value = it }
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            delay(delayMs)
+            repeat(RETRY_COUNT) {
+                val items = withContext(Dispatchers.IO) { MediaRepository.load(ctx) }
+                val trash = withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }
+                if (items != null) _items.value = items
+                if (trash != null) _trash.value = trash
+                if (items != null && trash != null) return@launch
+                delay(RETRY_DELAY_MS)
+            }
         }
     }
 
