@@ -14,7 +14,7 @@ for n in re.findall(r'<node [^>]*>',s):
 PY
 }
 cari(){ for i in 1 2 3 4 5; do dump; XY=$(pos "$1"); [ -n "$XY" ] && return 0; sleep 1; done; return 1; }
-tap(){ if cari "$1"; then adb shell input tap $XY; echo "OK tap $1"; else case "$1" in Terapkan) C="889 2132";; Selesai) C="904 2132";; "Balik mendatar") C="340 2132";; "Balik tegak") C="769 2132";; *) C="";; esac
+tap(){ if cari "$1"; then adb shell input tap $XY; echo "OK tap $1"; else case "$1" in "Pindahkan ke album") C="321 2113";; Terapkan) C="889 2132";; Selesai) C="904 2132";; "Balik mendatar") C="340 2132";; "Balik tegak") C="769 2132";; *) C="";; esac
   if [ -n "$C" ]; then adb shell input tap $C; echo "OK tap $1 (koordinat)"; else echo "GAGAL tap $1"; fi; fi; sleep ${2:-1}; }
 lama(){ if cari "$1"; then adb shell input swipe $XY $XY 900; echo "OK tahan $1"; else echo "GAGAL tahan $1"; fi; sleep 1; }
 ada(){ if cari "$1"; then echo "LULUS ada: $1 ($2)"; else echo "SALAH tidak ada: $1 ($2)"; fi; }
@@ -54,9 +54,9 @@ md(){ adb shell md5sum "'$1'" 2>/dev/null | cut -d' ' -f1; }
 id(){ adb shell content query --uri content://media/external/images/media --projection _id:relative_path:_display_name | tr -d '\r' | grep "relative_path=$1, _display_name=$2" | sed 's/.*_id=\([0-9]*\).*/\1/'; }
 isi(){ sleep 1; adb shell input text "$2"; sleep 1; }
 P0=/sdcard/Pictures; adb shell mkdir -p $P0/Liburan /sdcard/Download
-adb push uji/kucing.jpg $P0/kucing.jpg; adb push uji/pantai.jpg $P0/Liburan/kucing.jpg; adb push gps.jpg $P0/gps.jpg; adb push unduh.jpg /sdcard/Download/unduh.jpg; adb shell touch -d "2026-10-05T09:30:00" $P0/gps.jpg; scan
+adb push uji/kucing.jpg $P0/kucing.jpg; adb push uji/pantai.jpg $P0/Liburan/kucing.jpg; adb push gps.jpg $P0/gps.jpg; adb push unduh.jpg /sdcard/Download/unduh.jpg; adb shell touch -d "2026-10-05T09:30:00" $P0/gps.jpg; adb shell touch -d "2026-12-20T09:30:00" $P0/Liburan/kucing.jpg; scan
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
-sleep 3; adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5
+sleep 3; adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot 00-mulai; if cari "Allow*"; then echo "LOG dialog lokasi muncul"; adb shell input tap $XY; sleep 2; fi
 KM=$(md $P0/kucing.jpg); LM=$(md $P0/Liburan/kucing.jpg); GM=$(md $P0/gps.jpg); KID=$(id Pictures/ kucing.jpg)
 tap gps.jpg 2; tap Lainnya; shot 01-menu; tap "Ganti nama"; isi gps baru; shot 02-nama; tap Simpan 2; izin; cek "ganti nama" "ls $P0/gpsbaru.jpg"; sama "$(md $P0/gpsbaru.jpg)" "$GM" "isi tetap setelah ganti nama"; ada gpsbaru.jpg "nama baru di layar"
 W1=$(adb shell dumpsys wallpaper | grep -m1 -oE "mWallpaperId=[0-9]+|id=[0-9]+"); tap Lainnya; tap "Jadikan wallpaper"; shot 03-wallpaper; tap "Layar utama" 6; W2=$(adb shell dumpsys wallpaper | grep -m1 -oE "mWallpaperId=[0-9]+|id=[0-9]+"); [ "$W1" != "$W2" ] && echo "LULUS wallpaper $W1 > $W2" || echo "SALAH wallpaper $W1 $W2"

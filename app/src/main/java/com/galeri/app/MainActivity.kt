@@ -128,10 +128,10 @@ private fun mediaPermissions(): Array<String> = when {
     else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
-private fun hasMediaAccess(ctx: Context): Boolean =
-    mediaPermissions().any {
-        ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED
-    }
+private fun granted(ctx: Context, permission: String) =
+    ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
+
+private fun hasMediaAccess(ctx: Context): Boolean = mediaPermissions().any { granted(ctx, it) }
 
 @OptIn(ExperimentalCoilApi::class)
 @Composable
@@ -162,7 +162,7 @@ fun GalleryApp(vm: GalleryViewModel) {
         hasAccess = hasMediaAccess(ctx)
         if (hasAccess) vm.refresh()
     }
-    LaunchedEffect(Unit) { if (!hasAccess) permLauncher.launch(mediaPermissions()) }
+    LaunchedEffect(Unit) { if (!hasAccess) permLauncher.launch(mediaPermissions() + Manifest.permission.ACCESS_MEDIA_LOCATION) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasAccess = hasMediaAccess(ctx)
         vm.refresh()
@@ -316,13 +316,16 @@ fun GalleryApp(vm: GalleryViewModel) {
 
     fun withLocation(action: () -> Unit) {
         val permission = Manifest.permission.ACCESS_MEDIA_LOCATION
-        if (ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED) {
+        if (granted(ctx, permission)) {
             action()
         } else {
             afterLocation = action
             locationLauncher.launch(permission)
         }
     }
+
+    // Di Android 11 dan 12, foto ber-GPS bisa gagal tampil tanpa izin ini
+    LaunchedEffect(hasAccess) { if (hasAccess && Build.VERSION.SDK_INT <= 32) withLocation {} }
 
     // ---------- album ----------
     var sorting by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -514,7 +517,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                 ) {
                     when {
                         !hasAccess -> PermissionPrompt(
-                            onRequest = { permLauncher.launch(mediaPermissions()) },
+                            onRequest = { permLauncher.launch(mediaPermissions() + Manifest.permission.ACCESS_MEDIA_LOCATION) },
                         )
                         locked -> LockedScreen { askUnlock(ctx) { unlocked = true } }
                         tab == Tab.Album && aid == null && !inTrash -> AlbumList(
