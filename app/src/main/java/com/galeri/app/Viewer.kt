@@ -73,12 +73,14 @@ fun Viewer(
     startIndex: Int,
     loader: ImageLoader,
     favs: Set<Long>,
-    inPrivate: Boolean,
+    hideLabel: String = "Sembunyikan",
     onClose: () -> Unit,
-    onEdit: (MediaItem) -> Unit,
+    onShare: (MediaItem) -> Unit,
     onPlay: (MediaItem) -> Unit,
     onWallpaper: (MediaItem) -> Unit,
     // Null untuk file dari aplikasi lain, yang tidak bisa diatur dari sini
+    onEdit: ((MediaItem) -> Unit)? = null,
+    onVault: ((MediaItem) -> Unit)? = null,
     onToggleFav: ((MediaItem) -> Unit)? = null,
     onToggleHidden: ((MediaItem) -> Unit)? = null,
     onDelete: ((MediaItem) -> Unit)? = null,
@@ -173,7 +175,7 @@ fun Viewer(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (onAlbum != null) {
+                if (current.dateMs > 0) {
                     IconButton(onClick = { showInfo = true }) {
                         Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
                     }
@@ -181,6 +183,7 @@ fun Viewer(
                 val actions = buildList<Pair<String, () -> Unit>> {
                     if (onAlbum != null) add("Pindah atau salin ke album" to { onAlbum(current) })
                     if (onRename != null) add("Ganti nama" to { onRename(current) })
+                    if (onVault != null) add("Pindahkan ke Brankas" to { onVault(current) })
                     if (!current.isVideo) add("Jadikan wallpaper" to { onWallpaper(current) })
                 }
                 if (actions.isNotEmpty()) {
@@ -220,14 +223,14 @@ fun Viewer(
                         if (fav) Color(0xFFFF4D6D) else Color.White,
                     ) { onToggleFav(current) }
                 }
-                ActionButton(Icons.Filled.Share, "Bagikan") { share(ctx, current) }
-                if (!current.isVideo) {
+                ActionButton(Icons.Filled.Share, "Bagikan") { onShare(current) }
+                if (!current.isVideo && onEdit != null) {
                     ActionButton(Icons.Filled.Edit, "Edit") { onEdit(current) }
                 }
                 if (onToggleHidden != null) {
                     ActionButton(
                         Icons.Filled.Lock,
-                        if (inPrivate) "Tampilkan" else "Sembunyikan",
+                        hideLabel,
                     ) { onToggleHidden(current) }
                 }
                 if (onDelete != null) ActionButton(Icons.Filled.Delete, "Hapus") { onDelete(current) }
@@ -337,31 +340,6 @@ fun openVideoExternally(ctx: Context, item: MediaItem) {
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(ctx, "Tidak ada aplikasi pemutar video", Toast.LENGTH_SHORT).show()
     }
-}
-
-fun shareMany(ctx: Context, items: List<MediaItem>) {
-    if (items.size == 1) return share(ctx, items[0])
-    val type = when {
-        items.all { it.isVideo } -> "video/*"
-        items.none { it.isVideo } -> "image/*"
-        else -> "*/*"
-    }
-    val send = Intent(Intent.ACTION_SEND_MULTIPLE)
-        .setType(type)
-        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    ctx.startActivity(Intent.createChooser(send, null))
-}
-
-private fun share(ctx: Context, item: MediaItem) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = if (item.isVideo) "video/*" else "image/*"
-        putExtra(Intent.EXTRA_STREAM, item.uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    // File dari aplikasi lain kadang tidak boleh diteruskan
-    runCatching { ctx.startActivity(Intent.createChooser(send, null)) }
-        .onFailure { Toast.makeText(ctx, "File ini tidak bisa dibagikan", Toast.LENGTH_SHORT).show() }
 }
 
 /** Permintaan gambar yang ikut berubah saat isi file berubah, supaya hasil edit langsung terlihat. */

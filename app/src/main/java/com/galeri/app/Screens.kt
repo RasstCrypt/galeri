@@ -140,6 +140,8 @@ fun MediaGrid(
     columns: Int,
     onColumns: (Int) -> Unit,
     showDates: Boolean,
+    sections: List<Section>? = null,
+    badge: ((MediaItem) -> String)? = null,
     onLongPress: (MediaItem) -> Unit,
     onOpen: (Int) -> Unit,
 ) {
@@ -148,7 +150,9 @@ fun MediaGrid(
     } else {
         val config = LocalConfiguration.current
         val shortSide = minOf(config.screenWidthDp, config.screenHeightDp)
-        val groups = remember(list, showDates) { if (showDates) groupByDate(list) else listOf(DateGroup(null, 0, list)) }
+        val groups = remember(list, showDates, sections) {
+            sections ?: if (showDates) groupByDate(list) else listOf(Section(null, 0, list))
+        }
         val currentColumns by rememberUpdatedState(columns)
         val changeColumns by rememberUpdatedState(onColumns)
         LazyVerticalGrid(
@@ -197,6 +201,19 @@ fun MediaGrid(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
+                        if (badge != null) {
+                            Text(
+                                badge(m),
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .background(Color(0xAA000000))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                            )
+                        }
                         if (m.expiresMs > 0) {
                             val days = ((m.expiresMs - System.currentTimeMillis() + 86_399_999L) / 86_400_000L).coerceIn(0, 30)
                             Text(
@@ -256,10 +273,10 @@ fun MediaGrid(
     }
 }
 
-/** Satu kelompok tanggal; [start] adalah posisi foto pertamanya di daftar lengkap. */
-private class DateGroup(val label: String?, val start: Int, val items: List<MediaItem>)
+/** Satu kelompok foto dengan judul; [start] adalah posisi foto pertamanya di daftar lengkap. */
+class Section(val label: String?, val start: Int, val items: List<MediaItem>)
 
-private fun groupByDate(list: List<MediaItem>): List<DateGroup> {
+private fun groupByDate(list: List<MediaItem>): List<Section> {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val month = DateTimeFormatter.ofPattern("MMMM yyyy", INDONESIA)
@@ -271,13 +288,13 @@ private fun groupByDate(list: List<MediaItem>): List<DateGroup> {
             else -> day.format(month)
         }
     }
-    val out = ArrayList<DateGroup>()
+    val out = ArrayList<Section>()
     var start = 0
     while (start < list.size) {
         val name = label(list[start])
         var end = start + 1
         while (end < list.size && label(list[end]) == name) end++
-        out += DateGroup(name, start, list.subList(start, end))
+        out += Section(name, start, list.subList(start, end))
         start = end
     }
     return out

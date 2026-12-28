@@ -14,20 +14,21 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import android.util.Log
 import android.provider.MediaStore.Files.FileColumns
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 const val MIN_COLUMNS = 2
 const val MAX_COLUMNS = 6
@@ -281,6 +282,31 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private val _hidden = MutableStateFlow<Set<Long>>(emptySet())
     val hidden: StateFlow<Set<Long>> = _hidden
 
+    private val _vault = MutableStateFlow<List<MediaItem>>(emptyList())
+    val vault: StateFlow<List<MediaItem>> = _vault
+
+    private val _scan = MutableStateFlow<Scan?>(null)
+    val scan: StateFlow<Scan?> = _scan
+    private var scanJob: Job? = null
+
+    fun findDuplicates(items: List<MediaItem>) {
+        scanJob?.cancel()
+        _scan.value = Scan(0, 0, true, emptyList())
+        scanJob = viewModelScope.launch {
+            val groups = withContext(Dispatchers.IO) {
+                Cleaner.duplicates(getApplication<Application>(), items, { !isActive }) { done, total ->
+                    if (isActive) _scan.value = Scan(done, total, true, emptyList())
+                }
+            }
+            _scan.value = Scan(0, 0, false, groups)
+        }
+    }
+
+    fun stopScan() {
+        scanJob?.cancel()
+        _scan.value = null
+    }
+
     private val _columns = MutableStateFlow(MediaRepository.columns(app))
     val columns: StateFlow<Int> = _columns
 
@@ -351,6 +377,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
             repeat(RETRY_COUNT) {
                 val items = withContext(Dispatchers.IO) { MediaRepository.load(ctx) }
                 val trash = withContext(Dispatchers.IO) { MediaRepository.load(ctx, trashed = true) }
+                _vault.value = withContext(Dispatchers.IO) { Vault.load(ctx) }
                 if (items != null) _items.value = items
                 if (trash != null) _trash.value = trash
                 if (items != null && trash != null) return@launch
