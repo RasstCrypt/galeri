@@ -73,10 +73,12 @@ private const val SKIP_MS = 10_000
 private const val HIDE_AFTER_MS = 3_000L
 
 /** Pembungkus MediaPlayer bawaan Android. Semua fungsi dipanggil dari main thread. */
-private class VideoController(
+class VideoController(
     private val ctx: Context,
     private val uri: Uri,
     startAt: Int,
+    private val loop: Boolean = false,
+    startMuted: Boolean = false,
 ) : TextureView.SurfaceTextureListener {
 
     var playing by mutableStateOf(false)
@@ -87,7 +89,7 @@ private class VideoController(
         private set
     var failed by mutableStateOf(false)
         private set
-    var muted by mutableStateOf(false)
+    var muted by mutableStateOf(startMuted)
         private set
     var position by mutableIntStateOf(startAt)
         private set
@@ -126,6 +128,7 @@ private class VideoController(
                 duration = it.duration.coerceAtLeast(0)
                 ready = true
                 applyVolume()
+                it.isLooping = loop
                 it.seekTo(position.toLong(), MediaPlayer.SEEK_CLOSEST)
                 if (wantPlay) play()
             }
@@ -188,6 +191,16 @@ private class VideoController(
         position = target
         ended = false
         player?.seekTo(target.toLong(), MediaPlayer.SEEK_CLOSEST)
+    }
+
+    /** Kecepatan pratinjau. Hanya diatur saat berjalan, karena MediaPlayer ikut memutar begitu kecepatannya diisi. */
+    fun setSpeed(speed: Float) {
+        if (!ready || !playing) return
+        runCatching { player?.let { it.playbackParams = it.playbackParams.setSpeed(speed) } }
+    }
+
+    fun mute(on: Boolean) {
+        if (on != muted) toggleMute()
     }
 
     fun toggleMute() {

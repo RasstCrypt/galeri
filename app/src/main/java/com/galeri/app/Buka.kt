@@ -101,7 +101,9 @@ private fun OpenedFile(item: MediaItem, onClose: () -> Unit) {
             },
         )
     }
-    if (editing) {
+    if (editing && item.isVideo) {
+        VideoEditor(item, onClose = { editing = false }, onSaved = { editing = false })
+    } else if (editing) {
         Editor(item = item, onClose = { editing = false }, onSavedCopy = { editing = false }, onOverwrite = null)
     }
 }

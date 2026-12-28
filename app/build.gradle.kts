@@ -12,8 +12,8 @@ android {
         applicationId = "com.galeri.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
 
         // Hanya bahasa yang dipakai, supaya APK lebih kecil
         resourceConfigurations += listOf("id", "en")
@@ -78,4 +78,9 @@ dependencies {
 
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
+
+    // Potong video dan kolase
+    implementation("androidx.media3:media3-transformer:1.8.1")
+    implementation("androidx.media3:media3-effect:1.8.1")
+    implementation("androidx.media3:media3-common:1.8.1")
 }

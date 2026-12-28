@@ -224,7 +224,7 @@ fun Viewer(
                     ) { onToggleFav(current) }
                 }
                 ActionButton(Icons.Filled.Share, "Bagikan") { onShare(current) }
-                if (!current.isVideo && onEdit != null) {
+                if (onEdit != null) {
                     ActionButton(Icons.Filled.Edit, "Edit") { onEdit(current) }
                 }
                 if (onToggleHidden != null) {

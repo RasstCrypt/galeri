@@ -186,6 +186,7 @@ fun GalleryApp(vm: GalleryViewModel) {
     var kind by rememberSaveable { mutableStateOf(MediaKind.Semua) }
     var cleaning by rememberSaveable { mutableStateOf<Clean?>(null) }
     var showVault by rememberSaveable { mutableStateOf(false) }
+    var collage by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var picked by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     // ---------- kunci tab Pribadi ----------
@@ -627,7 +628,12 @@ fun GalleryApp(vm: GalleryViewModel) {
                         selecting = selecting,
                     ) {
                         when {
-                            selecting -> TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
+                            selecting -> {
+                                if (chosen.size == 2 && chosen.any { it.isVideo } && !inTrash && !inVault) {
+                                    TextButton(onClick = { collage = chosen }) { Text("Kolase") }
+                                }
+                                TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
+                            }
                             inTrash || locked || !hasAccess || clean != null -> {}
                             tab == Tab.Foto -> IconButton(onClick = { searching = true }) {
                                 Icon(Icons.Filled.Search, contentDescription = "Cari")
@@ -765,7 +771,32 @@ fun GalleryApp(vm: GalleryViewModel) {
             )
         }
 
-        if (editing != null) {
+        if (collage.size == 2) {
+            VideoCollage(
+                items = collage,
+                loader = loader,
+                onClose = { collage = emptyList() },
+                onSaved = { id ->
+                    // Kolase dari file tersembunyi ikut disembunyikan
+                    if (collage.any { it.id in hidden }) vm.setHidden(setOf(id), true)
+                    collage = emptyList()
+                    picked = emptySet()
+                    vm.refresh()
+                },
+            )
+        }
+
+        if (editing != null && editing.isVideo) {
+            VideoEditor(
+                item = editing,
+                onClose = { editingId = null },
+                onSaved = { id ->
+                    if (editing.id in hidden) vm.setHidden(setOf(id), true)
+                    editingId = null
+                    vm.refresh()
+                },
+            )
+        } else if (editing != null) {
             Editor(
                 item = editing,
                 onClose = { editingId = null },
