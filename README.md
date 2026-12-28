@@ -22,6 +22,7 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Foto dan video** dalam satu grid, dikelompokkan per tanggal. Cubit untuk mengubah ukuran grid.
 - **Cari** berdasarkan nama file atau album, dengan filter foto, video, dan screenshot.
 - **Album**: buat album baru, pindahkan atau salin foto dan video, tanpa menimpa file yang namanya sama.
+- **Kolase foto**: gabungkan 2 sampai 4 foto dengan beberapa susunan, jarak, dan warna latar.
 - **Edit video**: potong durasi, ubah kecepatan 0,5× sampai 4×, buang suara, atau ambil satu frame jadi foto.
 - **Kolase video**: gabungkan 2 video, atau 1 video dan 1 foto, dalam satu bingkai 9:16, 4:5, 1:1, atau 16:9, lengkap dengan teks.
 - **Bersihkan**: cari file duplikat yang isinya persis sama, dan lihat file terbesar.
@@ -38,7 +39,7 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Viewer layar penuh**: geser antar foto, cubit atau ketuk dua kali untuk zoom.
 - **Pemutar video** di dalam aplikasi: geser durasi, ketuk dua kali di kiri atau kanan untuk lompat 10 detik, bisukan, dan mode landscape.
 - **Bagikan dan hapus** langsung dari viewer. Hapus selalu meminta konfirmasi Android.
-- **Editor foto**: potong (bebas, 1:1, 4:5, 9:16, 16:9), putar dan balik, atur warna dengan filter, blur area, teks yang bisa digeser dan diubah, serta pena. Ada tombol Urungkan dan Ulangi, dan hasilnya disimpan pada resolusi asli.
+- **Editor foto**: potong (bebas, 1:1, 4:5, 9:16, 16:9), putar, balik, dan luruskan, atur warna dengan filter, blur area, teks dengan 6 gaya huruf dan latar, stiker emoji, panah, kotak, lingkaran, serta pena. Ada tombol Urungkan dan Ulangi, dan hasilnya disimpan pada resolusi asli.
 
 ## Cara pasang
 
@@ -89,6 +90,7 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, Coil, dan Media3 Transformer.
 | `Screens.kt` | Grid foto, daftar album, tampilan kosong dan izin |
 | `Ekspor.kt` | Memproses video dengan Media3 Transformer |
 | `Kolase.kt` | Layar kolase video |
+| `KolaseFoto.kt` | Layar kolase foto |
 | `VideoEdit.kt` | Layar potong video |
 | `Kunci.kt` | Kunci tab Pribadi |
 | `Cari.kt` | Pencarian, filter, dan info foto |

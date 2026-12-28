@@ -224,6 +224,7 @@ fun VideoCollage(items: List<MediaItem>, loader: ImageLoader, onClose: () -> Uni
                     if (now != null) {
                         ColorRow(Color(now.color)) { c -> change { it.copy(color = c.toArgb()) } }
                         Slider(value = now.size, onValueChange = { s -> change { it.copy(size = s) } }, valueRange = 0.02f..0.16f)
+                        TextStyleRow(now.font, now.boxed) { f, b -> change { it.copy(font = f, boxed = b) } }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {

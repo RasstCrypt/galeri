@@ -629,7 +629,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                     ) {
                         when {
                             selecting -> {
-                                if (chosen.size == 2 && chosen.any { it.isVideo } && !inTrash && !inVault) {
+                                if (canCollage(chosen) && !inTrash && !inVault) {
                                     TextButton(onClick = { collage = chosen }) { Text("Kolase") }
                                 }
                                 TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
@@ -771,19 +771,19 @@ fun GalleryApp(vm: GalleryViewModel) {
             )
         }
 
-        if (collage.size == 2) {
-            VideoCollage(
-                items = collage,
-                loader = loader,
-                onClose = { collage = emptyList() },
-                onSaved = { id ->
-                    // Kolase dari file tersembunyi ikut disembunyikan
-                    if (collage.any { it.id in hidden }) vm.setHidden(setOf(id), true)
-                    collage = emptyList()
-                    picked = emptySet()
-                    vm.refresh()
-                },
-            )
+        if (collage.isNotEmpty()) {
+            val saved = { id: Long ->
+                // Kolase dari file tersembunyi ikut disembunyikan
+                if (collage.any { it.id in hidden }) vm.setHidden(setOf(id), true)
+                collage = emptyList()
+                picked = emptySet()
+                vm.refresh()
+            }
+            if (collage.any { it.isVideo }) {
+                VideoCollage(collage, loader, onClose = { collage = emptyList() }, onSaved = saved)
+            } else {
+                PhotoCollage(collage, onClose = { collage = emptyList() }, onSaved = saved)
+            }
         }
 
         if (editing != null && editing.isVideo) {
