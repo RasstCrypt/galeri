@@ -1,0 +1,130 @@
+Performing Streamed Install
+Success
+abu.jpg: 1 file pushed, 0 skipped. 1.8 MB/s (94626 bytes in 0.049s)
+quad.jpg: 1 file pushed, 0 skipped. 153.8 MB/s (107777 bytes in 0.001s)
+c4.jpg: 1 file pushed, 0 skipped. 267.0 MB/s (30630 bytes in 0.000s)
+c3.jpg: 1 file pushed, 0 skipped. 253.4 MB/s (30630 bytes in 0.000s)
+c2.jpg: 1 file pushed, 0 skipped. 312.2 MB/s (30630 bytes in 0.000s)
+c1.jpg: 1 file pushed, 0 skipped. 243.4 MB/s (30630 bytes in 0.000s)
+OK tap quad.jpg
+OK tap Edit
+OK tap Putar
+OK tap Simpan
+OK tap Salinan baru
+LULUS luruskan rasio 0.667 
+LULUS luruskan kecil True 
+LULUS luruskan 0.01,0.01 merah 
+LULUS luruskan 0.99,0.01 hijau 
+LULUS luruskan 0.01,0.99 biru 
+LULUS luruskan 0.99,0.99 kuning 
+OK tap quad.jpg
+OK tap Edit
+OK tap Potong
+OK tap 1:1
+OK tap Terapkan (koordinat)
+OK tap Simpan
+OK tap Salinan baru
+LULUS potong 1:1 ukuran 2000x2000 
+OK tap quad.jpg
+OK tap Edit
+OK tap Putar
+OK tap Putar kanan
+OK tap Simpan
+OK tap Salinan baru
+LULUS putar kanan ukuran 3000x2000 
+LULUS putar kanan 0.01,0.01 biru 
+LULUS putar kanan 0.99,0.01 merah 
+OK tap abu.jpg
+OK tap Edit
+OK tap Bentuk
+OK tap Kotak
+OK tap Simpan
+OK tap Salinan baru
+LULUS bentuk kotak ukuran 2000x3000 
+LULUS bentuk kotak warna (0.24, 0.15, 0.79, 0.51, 0.03) 
+LULUS bentuk kotak 0.5,0.4 abu 
+OK tap abu.jpg
+OK tap Edit
+OK tap Bentuk
+OK tap Lingkaran
+OK tap Urungkan
+OK tap Ulangi
+OK tap Simpan
+OK tap Salinan baru
+LULUS panah dan lingkaran warna (0.25, 0.15, 0.78, 0.5, 0.03) 
+OK tap abu.jpg
+OK tap Edit
+OK tap Stiker
+OK tap 😂
+LOG stiker 539 974
+OK tap Selesai (koordinat)
+OK tap Simpan
+OK tap Salinan baru
+LULUS stiker digeser warna (0.6, 0.64, 0.81, 0.77, 0.02) 
+LULUS stiker digeser 0.5,0.4 abu 
+LULUS stiker digeser 0.5,0.5 abu 
+OK tap abu.jpg
+OK tap Edit
+OK tap Teks
+OK tap OK
+OK tap Latar
+OK tap Ramping
+OK tap Selesai (koordinat)
+OK tap Simpan
+OK tap Salinan baru
+LULUS teks berlatar putih (0.4, 0.27, 0.59, 0.34, 0.01) 
+LULUS teks berlatar warna (0.42, 0.28, 0.57, 0.32, 0.0) 
+OK tahan c1.jpg
+OK tap c2.jpg
+OK tap c3.jpg
+OK tap c4.jpg
+OK tap Kolase
+OK tap Simpan
+LULUS kolase 4 foto ukuran 2160x2700 
+LULUS kolase 4 foto 0.25,0.25 merah 
+LULUS kolase 4 foto 0.75,0.25 hijau 
+LULUS kolase 4 foto 0.25,0.75 biru 
+LULUS kolase 4 foto 0.75,0.75 kuning 
+LULUS kolase 4 foto 0.002,0.5 putih 
+LULUS kolase 4 foto 0.5,0.5 putih 
+OK tahan c1.jpg
+OK tap c2.jpg
+OK tap c3.jpg
+OK tap Kolase
+OK tap Besar di atas
+OK tap 1:1
+OK tap Simpan
+LULUS kolase 3, ditukar ukuran 2160x2160 
+LULUS kolase 3, ditukar 0.5,0.3 hijau 
+LULUS kolase 3, ditukar 0.25,0.8 merah 
+LULUS kolase 3, ditukar 0.75,0.8 biru 
+OK tahan c1.jpg
+OK tap quad.jpg
+OK tap Kolase
+OK tap Atas bawah
+OK tap Simpan
+LULUS geser isi kolase 0.25,0.05 merah 
+LULUS geser isi kolase 0.25,0.45 merah 
+LULUS geser isi kolase 0.75,0.45 hijau 
+LULUS geser isi kolase 0.5,0.8 merah 
+OK tahan c1.jpg
+LULUS tidak ada: Kolase (satu foto)
+OK tap c2.jpg
+OK tap c3.jpg
+OK tap c4.jpg
+OK tap quad.jpg
+LULUS tidak ada: Kolase (lima foto)
+v.mp4: 1 file pushed, 0 skipped. 58.2 MB/s (4828 bytes in 0.000s)
+OK tahan v.mp4
+OK tap c1.jpg
+OK tap Kolase
+LULUS ada: Kolase video (video dan foto tetap ke kolase video)
+OK tap Teks
+OK tap Tambah teks
+OK tap OK
+OK tap Latar
+OK tap Simpan
+/sdcard/Pictures/Galeri/Kolase_20261228_041840.mp4: 1 file pulled, 0 skipped. 55.8 MB/s (79654 bytes in 0.001s)
+LULUS kolase video, teks berlatar ukuran 1080x1920 
+LULUS kolase video, teks berlatar 0.5,0.5 (3, 3, 3) 
+LULUS kolase video, teks berlatar 0.1,0.2 (2, 128, 3) 
