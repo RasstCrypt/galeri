@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.text.format.Formatter
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -40,6 +41,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.ImageLoader
 import coil.annotation.ExperimentalCoilApi
 import coil.decode.VideoFrameDecoder
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -144,6 +148,8 @@ fun GalleryApp(vm: GalleryViewModel) {
     val columns by vm.columns.collectAsStateWithLifecycle()
     val favs by vm.favs.collectAsStateWithLifecycle()
     val hidden by vm.hidden.collectAsStateWithLifecycle()
+    val vault by vm.vault.collectAsStateWithLifecycle()
+    val scan by vm.scan.collectAsStateWithLifecycle()
     val work by vm.work.collectAsStateWithLifecycle()
 
     val loader = remember {
@@ -178,6 +184,8 @@ fun GalleryApp(vm: GalleryViewModel) {
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf(MediaKind.Semua) }
+    var cleaning by rememberSaveable { mutableStateOf<Clean?>(null) }
+    var showVault by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     // ---------- kunci tab Pribadi ----------
@@ -187,7 +195,7 @@ fun GalleryApp(vm: GalleryViewModel) {
     val tab = Tab.entries[tabIndex]
     val aid = albumId
     val editing = items.firstOrNull { it.id == editingId }
-    val playing = items.firstOrNull { it.id == playingId }
+    val playing = items.firstOrNull { it.id == playingId } ?: vault.firstOrNull { it.id == playingId }
 
     val visible = remember(items, hidden) { items.filter { it.id !in hidden } }
     val hiddenItems = remember(items, hidden) { items.filter { it.id in hidden } }
@@ -205,16 +213,34 @@ fun GalleryApp(vm: GalleryViewModel) {
     val found = remember(visible, searching, query, kind) {
         if (searching) visible.filter { it.matches(query, kind) } else visible
     }
-    val list: List<MediaItem> = remember(locked, inTrash, trashItems, tab, found, aid, visible, favs, hiddenItems) {
+    val clean = cleaning.takeIf { tab == Tab.Album && !inTrash }
+    val inVault = showVault && tab == Tab.Pribadi && !inTrash
+    val groups = remember(scan, visible, favs) {
+        val now = visible.associateBy { it.id }
+        scan?.groups.orEmpty()
+            .map { g -> Cleaner.keeperFirst(g.mapNotNull { m -> now[m.id]?.takeIf { it.sizeBytes == m.sizeBytes } }, favs) }
+            .filter { it.size > 1 }
+    }
+    val list: List<MediaItem> = remember(locked, inTrash, trashItems, tab, found, aid, visible, favs, hiddenItems, clean, groups, inVault, vault) {
         when {
             locked -> emptyList()
             inTrash -> trashItems
+            clean == Clean.Duplikat -> groups.flatten()
+            clean == Clean.Terbesar -> visible.sortedByDescending { it.sizeBytes }.take(LARGEST_COUNT)
+            inVault -> vault
             else -> when (tab) {
                 Tab.Foto -> found
                 Tab.Album -> if (aid != null) visible.filter { it.bucketId == aid } else emptyList()
                 Tab.Favorit -> visible.filter { it.id in favs }
                 Tab.Pribadi -> hiddenItems
             }
+        }
+    }
+    val sections = remember(clean, groups) {
+        if (clean != Clean.Duplikat) return@remember null
+        var start = 0
+        groups.map { g ->
+            Section("${g.size} file sama · ${Formatter.formatShortFileSize(ctx, g[0].sizeBytes)}", start, g).also { start += g.size }
         }
     }
     val chosen = remember(list, picked) { list.filter { it.id in picked } }
@@ -248,6 +274,9 @@ fun GalleryApp(vm: GalleryViewModel) {
     val stateFav = rememberLazyGridState()
     val statePribadi = rememberLazyGridState()
     val stateTrash = rememberLazyGridState()
+    val stateClean = rememberLazyGridState()
+    val stateVault = rememberLazyGridState()
+    LaunchedEffect(clean) { stateClean.scrollToItem(0) }
     LaunchedEffect(aid) { stateAlbum.scrollToItem(0) }
     LaunchedEffect(query, kind) { if (searching) stateFoto.scrollToItem(0) }
 
@@ -367,17 +396,120 @@ fun GalleryApp(vm: GalleryViewModel) {
         }
     }
 
+    // ---------- bersihkan ----------
+    fun openClean() = withLocation {
+        cleaning = Clean.Duplikat
+        vm.findDuplicates(visible)
+    }
+
+    fun closeClean() {
+        cleaning = null
+        vm.stopScan()
+    }
+
+    // ---------- bagikan ----------
+    var gpsQuestion by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+
+    fun send(targets: List<MediaItem>, keepLocation: Boolean) {
+        gpsQuestion = emptyList()
+        scope.launch {
+            val uris = withContext(Dispatchers.IO) { Sharing.prepare(ctx, targets, keepLocation) }
+            if (uris == null) toast("Lokasi di salah satu file tidak bisa dihapus, jadi tidak dibagikan") else Sharing.send(ctx, targets, uris)
+        }
+    }
+
+    fun share(targets: List<MediaItem>) {
+        if (targets.size > MAX_BATCH) {
+            toast("Pilih maksimal $MAX_BATCH sekaligus")
+            return
+        }
+        withLocation {
+            scope.launch {
+                val found = withContext(Dispatchers.IO) { targets.any { Sharing.hasLocation(ctx, it) } }
+                if (found) gpsQuestion = targets else send(targets, true)
+            }
+        }
+    }
+
+    // ---------- Brankas ----------
+    var vaulting by remember { mutableStateOf<List<MediaItem>>(emptyList()) } // menunggu persetujuan
+    var vaultDelete by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var vaulted by remember { mutableStateOf<Map<MediaItem, Long>>(emptyMap()) } // sudah disalin, asli belum dihapus
+    val vaultLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { res ->
+        val copies = vaulted
+        vaulted = emptyMap()
+        if (res.resultCode == Activity.RESULT_OK) {
+            val old = copies.keys.map { it.id }.toSet()
+            val liked = copies.filterKeys { it.id in favs }.values.toSet()
+            if (liked.isNotEmpty()) vm.setFavorite(liked, true)
+            vm.setFavorite(old, false)
+            vm.setHidden(old, false)
+            picked = emptySet()
+            toast("${copies.size} file aman di Brankas")
+        } else {
+            copies.values.forEach { Vault.delete(ctx, it) }
+            toast("Dibatalkan, tidak ada yang berubah")
+        }
+        vm.refresh()
+    }
+
+    fun putInVault(targets: List<MediaItem>) {
+        vaulting = emptyList()
+        withLocation {
+            if (!granted(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION)) {
+                toast("Izinkan akses lokasi media dulu, supaya data foto tidak ada yang hilang")
+                return@withLocation
+            }
+            val copies = ConcurrentHashMap<MediaItem, Long>()
+            vm.runWork("Memindahkan ke Brankas", targets, { m, stopped ->
+                val id = Vault.add(ctx, m, stopped)
+                if (id != null) copies[m] = id
+                id != null
+            }) {
+                if (copies.isEmpty()) {
+                    toast("Tidak ada yang dipindahkan")
+                } else {
+                    if (copies.size < targets.size) toast("${targets.size - copies.size} file gagal dan tetap di tempatnya")
+                    vaulted = copies.toMap()
+                    val pi = MediaStore.createDeleteRequest(ctx.contentResolver, copies.keys.map { it.uri })
+                    vaultLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                }
+            }
+        }
+    }
+
+    fun askVault(targets: List<MediaItem>) {
+        if (targets.size > MAX_BATCH) toast("Pilih maksimal $MAX_BATCH sekaligus") else vaulting = targets
+    }
+
+    fun takeFromVault(targets: List<MediaItem>) = withLocation {
+        vm.runWork("Mengeluarkan dari Brankas", targets, { m, stopped ->
+            val id = Vault.restore(ctx, m, stopped)
+            if (id != null && m.id in vm.favs.value) {
+                vm.setFavorite(setOf(m.id), false)
+                vm.setFavorite(setOf(id), true)
+            }
+            id != null
+        }) { ok ->
+            picked = emptySet()
+            toast(if (ok == targets.size) "$ok file kembali ke galeri" else "$ok dari ${targets.size} file kembali ke galeri")
+        }
+    }
+
     // Album yang isinya habis dipindahkan otomatis tertutup
     LaunchedEffect(albums, aid) { if (aid != null && albums.isNotEmpty() && albums.none { it.id == aid }) albumId = null }
 
     // ---------- tombol kembali ----------
-    val canGoBack = tab == Tab.Album && aid != null
+    val canGoBack = (tab == Tab.Album && aid != null) || clean != null
     BackHandler(enabled = viewerIndex != null || selecting || filling != null || inTrash || canGoBack || searching) {
         when {
             viewerIndex != null -> viewerIndex = null
             selecting -> picked = emptySet()
             filling != null -> filling = null
             inTrash -> showTrash = false
+            clean != null -> closeClean()
             searching -> closeSearch()
             else -> albumId = null
         }
@@ -411,10 +543,17 @@ fun GalleryApp(vm: GalleryViewModel) {
                                 vm.setFavorite(ids, !allFav)
                                 picked = emptySet()
                             }
-                            ActionButton(Icons.Filled.Share, "Bagikan") {
-                                if (chosen.size > MAX_BATCH) toast("Pilih maksimal $MAX_BATCH sekaligus") else shareMany(ctx, chosen)
+                            ActionButton(Icons.Filled.Share, "Bagikan") { share(chosen) }
+                            if (inVault) {
+                                ActionButton(Icons.Filled.Lock, "Keluarkan") { takeFromVault(chosen) }
+                                ActionButton(Icons.Filled.Delete, "Hapus") { vaultDelete = chosen }
+                                return@Row
                             }
-                            ActionButton(ImageVector.vectorResource(R.drawable.ic_folder), "Album") { sorting = chosen }
+                            if (tab == Tab.Pribadi) {
+                                ActionButton(ImageVector.vectorResource(R.drawable.ic_folder), "Brankas") { askVault(chosen) }
+                            } else {
+                                ActionButton(ImageVector.vectorResource(R.drawable.ic_folder), "Album") { sorting = chosen }
+                            }
                             ActionButton(Icons.Filled.Lock, if (tab == Tab.Pribadi) "Tampilkan" else "Sembunyikan") {
                                 val hide = tab != Tab.Pribadi
                                 vm.setHidden(ids, hide)
@@ -435,6 +574,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                                     showTrash = false
                                     picked = emptySet()
                                     filling = null
+                                    closeClean()
                                     closeSearch()
                                 },
                                 icon = { Icon(t.icon, contentDescription = t.label) },
@@ -454,6 +594,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                     selecting -> "${chosen.size} dipilih"
                     filling != null -> "Pilih foto untuk $filling"
                     inTrash -> "Sampah"
+                    clean != null -> "Bersihkan"
                     else -> when (tab) {
                         Tab.Foto -> "Galeri"
                         Tab.Album -> albums.firstOrNull { it.id == aid }?.name ?: "Album"
@@ -479,6 +620,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                                 selecting -> picked = emptySet()
                                 filling != null -> filling = null
                                 inTrash -> showTrash = false
+                                clean != null -> closeClean()
                                 else -> albumId = null
                             }
                         },
@@ -486,7 +628,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                     ) {
                         when {
                             selecting -> TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
-                            inTrash || locked || !hasAccess -> {}
+                            inTrash || locked || !hasAccess || clean != null -> {}
                             tab == Tab.Foto -> IconButton(onClick = { searching = true }) {
                                 Icon(Icons.Filled.Search, contentDescription = "Cari")
                             }
@@ -495,6 +637,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                                     IconButton(onClick = { makingAlbum = true }) {
                                         Icon(Icons.Filled.Add, contentDescription = "Album baru")
                                     }
+                                    TextButton(onClick = { openClean() }) { Text("Bersihkan") }
                                 }
                                 TextButton(onClick = { showTrash = true }) { Text("Sampah (${trashItems.size})") }
                             }
@@ -502,6 +645,17 @@ fun GalleryApp(vm: GalleryViewModel) {
                     }
                 }
                 if (tab == Tab.Pribadi && !canLock) NoLockNotice()
+                if (tab == Tab.Pribadi && !locked && !inTrash && !selecting) {
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !showVault, onClick = { showVault = false }, label = { Text("Tersembunyi (${hiddenItems.size})") })
+                        FilterChip(selected = showVault, onClick = { showVault = true }, label = { Text("Brankas (${vault.size})") })
+                    }
+                }
+                if (clean != null && !selecting) {
+                    CleanBar(clean, scan, groups, onKind = { cleaning = it }) {
+                        picked = groups.flatMap { it.drop(1) }.take(MAX_BATCH).map { it.id }.toSet()
+                    }
+                }
                 if (inTrash && !locked && list.isNotEmpty() && !selecting) {
                     Text(
                         "Foto di sini dihapus otomatis oleh Android setelah 30 hari. Ketuk foto untuk memilih.",
@@ -520,7 +674,7 @@ fun GalleryApp(vm: GalleryViewModel) {
                             onRequest = { permLauncher.launch(mediaPermissions() + Manifest.permission.ACCESS_MEDIA_LOCATION) },
                         )
                         locked -> LockedScreen { askUnlock(ctx) { unlocked = true } }
-                        tab == Tab.Album && aid == null && !inTrash -> AlbumList(
+                        tab == Tab.Album && aid == null && !inTrash && clean == null -> AlbumList(
                             albums, loader, stateAlbumList,
                         ) { albumId = it }
                         else -> MediaGrid(
@@ -529,6 +683,8 @@ fun GalleryApp(vm: GalleryViewModel) {
                             favs = favs,
                             state = when {
                                 inTrash -> stateTrash
+                                clean != null -> stateClean
+                                inVault -> stateVault
                                 tab == Tab.Foto -> stateFoto
                                 tab == Tab.Album -> stateAlbum
                                 tab == Tab.Favorit -> stateFav
@@ -536,6 +692,8 @@ fun GalleryApp(vm: GalleryViewModel) {
                             },
                             emptyText = when {
                                 inTrash -> "Sampah kosong"
+                                clean == Clean.Duplikat -> if (scan?.running != false) "" else "Tidak ada duplikat"
+                                inVault -> "Brankas kosong. Buka sebuah foto, ketuk titik tiga, lalu Pindahkan ke Brankas."
                                 searching -> "Tidak ada yang cocok"
                                 tab == Tab.Favorit -> "Belum ada favorit. Buka sebuah foto lalu ketuk Suka."
                                 tab == Tab.Pribadi -> "Belum ada yang disembunyikan. Buka sebuah foto lalu ketuk Sembunyikan."
@@ -544,7 +702,13 @@ fun GalleryApp(vm: GalleryViewModel) {
                             selected = picked,
                             columns = columns,
                             onColumns = { vm.setColumns(it) },
-                            showDates = !inTrash,
+                            showDates = !inTrash && clean == null,
+                            sections = sections,
+                            badge = when (clean) {
+                                Clean.Duplikat -> ({ m -> m.bucket })
+                                Clean.Terbesar -> ({ m -> Formatter.formatShortFileSize(ctx, m.sizeBytes) })
+                                null -> null
+                            },
                             onLongPress = { picked = if (it.id in picked) picked - it.id else picked + it.id },
                         ) { index ->
                             val id = list[index].id
@@ -566,17 +730,24 @@ fun GalleryApp(vm: GalleryViewModel) {
                 startIndex = vi.coerceIn(0, list.lastIndex),
                 loader = loader,
                 favs = favs,
-                inPrivate = tab == Tab.Pribadi,
+                hideLabel = if (inVault) "Keluarkan" else if (tab == Tab.Pribadi) "Tampilkan" else "Sembunyikan",
+                onShare = { share(listOf(it)) },
                 onClose = { viewerIndex = null },
                 onToggleFav = { vm.setFavorite(setOf(it.id), it.id !in favs) },
                 onToggleHidden = {
-                    toast(if (it.id in hidden) "Ditampilkan kembali" else "Disembunyikan ke Pribadi")
-                    vm.setHidden(setOf(it.id), it.id !in hidden)
+                    if (inVault) {
+                        takeFromVault(listOf(it))
+                    } else {
+                        toast(if (it.id in hidden) "Ditampilkan kembali" else "Disembunyikan ke Pribadi")
+                        vm.setHidden(setOf(it.id), it.id !in hidden)
+                    }
                 },
-                onEdit = { editingId = it.id },
-                onDelete = { moveToTrash(listOf(it)) },
-                onAlbum = { sorting = listOf(it) },
-                onRename = { renaming = it },
+                onDelete = { if (inVault) vaultDelete = listOf(it) else moveToTrash(listOf(it)) },
+                // File di Brankas tidak diedit di sini, karena hasilnya akan tersimpan di galeri umum
+                onEdit = if (inVault) null else ({ m -> editingId = m.id }),
+                onAlbum = if (inVault) null else ({ m -> sorting = listOf(m) }),
+                onRename = if (inVault) null else ({ m -> renaming = m }),
+                onVault = if (inVault) null else ({ m -> askVault(listOf(m)) }),
                 onWallpaper = { wallpaper = it },
                 onPlay = { playingId = it.id },
             )
@@ -664,6 +835,47 @@ fun GalleryApp(vm: GalleryViewModel) {
                     }
                 }
             }
+        }
+        if (gpsQuestion.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { gpsQuestion = emptyList() },
+                title = { Text("Ada data lokasi") },
+                text = { Text("File ini menyimpan lokasi GPS tempat pengambilannya. Penerima bisa melihatnya.") },
+                confirmButton = { TextButton(onClick = { send(gpsQuestion, false) }) { Text("Hapus lokasi, bagikan") } },
+                dismissButton = { TextButton(onClick = { send(gpsQuestion, true) }) { Text("Bagikan apa adanya") } },
+            )
+        }
+        if (vaulting.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { vaulting = emptyList() },
+                title = { Text(if (vaulting.size == 1) "Pindahkan ke Brankas?" else "Pindahkan ${vaulting.size} file ke Brankas?") },
+                text = {
+                    Text(
+                        "File di Brankas tidak terlihat di aplikasi lain, File Manager, atau komputer.\n\n" +
+                            "Penting: isi Brankas ikut hilang kalau Galeri dihapus atau datanya dibersihkan. Keluarkan dulu sebelum melakukannya.",
+                    )
+                },
+                confirmButton = { TextButton(onClick = { putInVault(vaulting) }) { Text("Pindahkan") } },
+                dismissButton = { TextButton(onClick = { vaulting = emptyList() }) { Text("Batal") } },
+            )
+        }
+        if (vaultDelete.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { vaultDelete = emptyList() },
+                title = { Text(if (vaultDelete.size == 1) "Hapus dari Brankas?" else "Hapus ${vaultDelete.size} file dari Brankas?") },
+                text = { Text("File dihapus permanen dan tidak masuk Sampah.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val ids = vaultDelete.map { it.id }.toSet()
+                        ids.forEach { Vault.delete(ctx, it) }
+                        vm.setFavorite(ids, false)
+                        vaultDelete = emptyList()
+                        picked = emptySet()
+                        vm.refresh()
+                    }) { Text("Hapus permanen") }
+                },
+                dismissButton = { TextButton(onClick = { vaultDelete = emptyList() }) { Text("Batal") } },
+            )
         }
         wallpaper?.let { WallpaperDialog(it) { wallpaper = null } }
         work?.let { WorkDialog(it) { vm.stopWork() } }

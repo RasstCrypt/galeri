@@ -63,6 +63,7 @@ object AlbumRepository {
 
     /** Isi file apa adanya. Tanpa izin lokasi media, Android menghapus data GPS dari isi yang dibaca. */
     fun openOriginal(ctx: Context, item: MediaItem): InputStream {
+        if (item.inVault) return Vault.file(item).inputStream()
         val cr = ctx.contentResolver
         return runCatching { cr.openInputStream(MediaStore.setRequireOriginal(item.uri)) }.getOrNull()
             ?: checkNotNull(cr.openInputStream(item.uri))

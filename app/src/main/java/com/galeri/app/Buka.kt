@@ -84,9 +84,9 @@ private fun OpenedFile(item: MediaItem, onClose: () -> Unit) {
         startIndex = 0,
         loader = loader,
         favs = emptySet(),
-        inPrivate = false,
         onClose = onClose,
         onEdit = { editing = true },
+        onShare = { Sharing.send(ctx, listOf(item), listOf(item.uri)) },
         onPlay = { playing = true },
         onWallpaper = { wallpaper = true },
     )

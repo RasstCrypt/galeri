@@ -22,6 +22,9 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Foto dan video** dalam satu grid, dikelompokkan per tanggal. Cubit untuk mengubah ukuran grid.
 - **Cari** berdasarkan nama file atau album, dengan filter foto, video, dan screenshot.
 - **Album**: buat album baru, pindahkan atau salin foto dan video, tanpa menimpa file yang namanya sama.
+- **Bersihkan**: cari file duplikat yang isinya persis sama, dan lihat file terbesar.
+- **Bagikan tanpa lokasi**: kalau foto menyimpan GPS, kamu bisa menghapusnya sebelum dibagikan. File asli tidak berubah.
+- **Brankas**: memindahkan foto dan video ke dalam aplikasi, sehingga tidak terlihat di aplikasi lain, File Manager, atau komputer.
 - **Ganti nama** file dan **jadikan wallpaper** untuk layar utama atau layar kunci.
 - **Buka dari aplikasi lain**: pilih Galeri saat membuka foto atau video dari File Manager.
 - **Info foto**: tanggal, ukuran file, resolusi, dan lokasi file.
@@ -48,6 +51,7 @@ Butuh Android 11 (API 30) atau lebih baru.
 - Kunci tab **Pribadi** hanya berlaku di dalam aplikasi ini. Filenya tidak dienkripsi dan tetap terlihat di aplikasi galeri lain.
 - Kunci itu memakai kunci layar HP. Kalau HP belum punya PIN atau sidik jari, tab Pribadi tidak terkunci.
 - **Timpa asli** mengganti foto aslinya dan tidak bisa dikembalikan. Pilih **Salinan baru** kalau ragu.
+- Isi Brankas ikut hilang kalau aplikasi dihapus atau datanya dibersihkan. Keluarkan dulu sebelum itu.
 - Foto yang sangat besar bisa disimpan sedikit lebih kecil kalau memori HP tidak cukup.
 - Daftar favorit dan foto tersembunyi ikut hilang kalau aplikasi dihapus. File fotonya tetap ada.
 - Format video yang didukung tergantung HP. Kalau tidak bisa diputar, tersedia tombol untuk membukanya di aplikasi lain.
@@ -87,6 +91,9 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 | `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
 | `Editor.kt` | Tampilan editor foto |
 | `Album.kt` | Pindah, salin, ganti nama, dan dialog album |
+| `Bagikan.kt` | Berbagi file dan menghapus data lokasi |
+| `Bersih.kt` | Pencari duplikat dan file terbesar |
+| `Brankas.kt` | Penyimpanan file di dalam aplikasi |
 | `Buka.kt` | Membuka file dari aplikasi lain dan wallpaper |
 | `EditOps.kt` | Langkah edit dan render resolusi penuh |
 
