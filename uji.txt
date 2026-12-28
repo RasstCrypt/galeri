@@ -1,0 +1,72 @@
+Performing Streamed Install
+Success
+restarting adbd as root
+uji/kucing.jpg: 1 file pushed, 0 skipped. 238.3 MB/s (13648 bytes in 0.000s)
+uji/kucing.jpg: 1 file pushed, 0 skipped. 229.1 MB/s (13648 bytes in 0.000s)
+uji/kucing.jpg: 1 file pushed, 0 skipped. 209.9 MB/s (13648 bytes in 0.000s)
+beda.jpg: 1 file pushed, 0 skipped. 207.3 MB/s (13648 bytes in 0.000s)
+gps.jpg: 1 file pushed, 0 skipped. 196.4 MB/s (17916 bytes in 0.000s)
+uji/liburan.mp4: 1 file pushed, 0 skipped. 29.4 MB/s (597861 bytes in 0.019s)
+OK tab Album
+OK tap Bersihkan
+LULUS ada: 1 grup* (duplikat ditemukan)
+LULUS ada: 3 file sama* (jumlah benar, file beda isi tidak ikut)
+OK tap Pilih salinannya
+LULUS ada: 2 dipilih (satu disisakan)
+OK tap Hapus
+OK dialog sistem
+LULUS ada: Tidak ada duplikat (sesudah dihapus)
+LULUS yang paling lama disisakan
+LULUS salinan 1 dihapus
+LULUS salinan 2 dihapus
+LULUS file mirip aman
+OK tap File terbesar
+LULUS ada: Album baru (kembali ke album)
+OK tab Foto
+OK tap gps.jpg
+OK tap Bagikan
+LULUS ada: Ada data lokasi (GPS terdeteksi)
+OK tap Hapus lokasi, bagikan
+LULUS GPS dihapus {}
+LULUS tanggal tetap ada
+LULUS gambar tidak berubah
+LULUS file asli tidak disentuh (95860015e8bbdc0d55e23d9028e2a885)
+OK tap Lainnya
+OK tap Pindahkan ke Brankas
+OK tap Pindahkan
+OK tolak
+LULUS batal: asli tetap
+LULUS batal: Brankas kosong (0)
+OK tap Lainnya
+OK tap Pindahkan ke Brankas
+OK tap Pindahkan
+OK dialog sistem
+LULUS asli hilang dari HP
+LOG total 32
+LOG -rw------- 1 u0_a141 u0_a141 17916 2026-12-28 02:05 1798423529941001.jpg
+LOG -rw------- 1 u0_a141 u0_a141   121 2026-12-28 02:05 1798423529941001.json
+LULUS isi di Brankas sama (95860015e8bbdc0d55e23d9028e2a885)
+OK tap liburan.mp4
+OK tap Lainnya
+OK tap Pindahkan ke Brankas
+OK tap Pindahkan
+OK dialog sistem
+OK tab Pribadi
+OK tap Brankas (2)
+OK tap liburan.mp4
+OK tap Putar
+LULUS ada: Putar ulang (video Brankas diputar sampai habis)
+OK tap gps.jpg
+LULUS tidak ada: Edit (Brankas)
+LULUS ada: Info (Brankas)
+OK tap Keluarkan
+LULUS keluar dari Brankas, isi sama (95860015e8bbdc0d55e23d9028e2a885)
+OK tab Pribadi
+LULUS ada: Brankas (1) (tersimpan setelah app ditutup)
+OK tap Brankas (1)
+OK tap liburan.mp4
+OK tap Hapus
+LULUS ada: Hapus dari Brankas? (konfirmasi)
+OK tap Hapus permanen
+LULUS ada: Brankas (0) (hapus dari Brankas)
+LULUS tidak ada sisa file (0)
