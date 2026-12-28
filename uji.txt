@@ -1,0 +1,125 @@
+ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers
+Performing Streamed Install
+Success
+restarting adbd as root
+a.mp4: 1 file pushed, 0 skipped. 0.4 MB/s (69022 bytes in 0.161s)
+b.mp4: 1 file pushed, 0 skipped. 81.3 MB/s (6016 bytes in 0.000s)
+uji/kucing.jpg: 1 file pushed, 0 skipped. 161.4 MB/s (13648 bytes in 0.000s)
+OK tap a.mp4
+OK tap Edit
+LOG Potongan 540 1779
+LOG text="0:01,3 sampai 0:06,0, hasil 0:04,7"
+OK tap Simpan
+simpan t1.mp4 7 detik
+LULUS potong ukuran 1280x720 
+LULUS potong durasi 4.744173 
+LULUS potong suara ada 
+LULUS potong 0.1,0.5,0.5 merah 
+LULUS potong 4,0.5,0.5 kuning 
+OK tap a.mp4
+OK tap Edit
+OK tap 2×
+OK tap Simpan
+simpan t2.mp4 10 detik
+LULUS cepat 2x durasi 3.0 
+LULUS cepat 2x suara ada 
+LULUS cepat 2x 1,0.5,0.5 merah 
+LULUS cepat 2x 2,0.5,0.5 kuning 
+OK tap b.mp4
+OK tap Edit
+OK tap 0,5×
+OK tap Simpan
+simpan t3.mp4 6 detik
+LULUS lambat tanpa audio durasi 5.066667 
+LULUS lambat tanpa audio suara tidak 
+LULUS lambat tanpa audio ukuran 720x1280 
+LULUS lambat tanpa audio 1,0.5,0.5 hijau 
+LULUS lambat tanpa audio 4,0.5,0.5 biru 
+OK tap a.mp4
+OK tap Edit
+OK tap Tanpa suara
+OK tap Simpan
+simpan t4.mp4 2 detik
+LULUS bisu durasi 5.9997 
+LULUS bisu suara tidak 
+OK tap a.mp4
+OK tap Edit
+OK tap Ambil frame jadi foto
+simpan f.jpg 2 detik
+LULUS ambil frame (1280, 720) (254, 0, 0)
+OK tahan a.mp4
+OK tap b.mp4
+OK tap Kolase
+OK tap Teks
+OK tap Tambah teks
+OK tap OK
+OK tap Simpan
+simpan k1.mp4 32 detik
+LULUS kolase atas bawah ukuran 1080x1920 
+LULUS kolase atas bawah durasi 6.013968 
+LOG kotak bawah=b
+LULUS kolase isi, diulang 0.5,0.5,0.05 merah 
+LULUS kolase isi, diulang 5,0.5,0.05 kuning 
+LULUS kolase isi, diulang 0.5,0.5,0.9 hijau 
+LULUS kolase isi, diulang 2,0.5,0.9 biru 
+LULUS kolase isi, diulang 3,0.5,0.9 hijau 
+LULUS kolase isi, diulang 4.5,0.5,0.9 biru 
+OK tahan a.mp4
+OK tap b.mp4
+OK tap Kolase
+OK tap Simpan
+simpan k4.mp4 27 detik
+LULUS kolase tanpa teks, diulang 0.5,0.5,0.05 merah 
+LULUS kolase tanpa teks, diulang 5,0.5,0.05 kuning 
+LULUS kolase tanpa teks, diulang 3,0.5,0.9 hijau 
+OK tahan a.mp4
+OK tap b.mp4
+OK tap Kolase
+OK tap Suara
+OK tap Tahan gambar terakhir
+OK tap Teks
+OK tap Tambah teks
+OK tap OK
+OK tap Simpan
+simpan k5.mp4 28 detik
+LULUS kolase teks, ditahan 0.5,0.5,0.05 merah 
+LULUS kolase teks, ditahan 5,0.5,0.05 kuning 
+LULUS kolase teks, ditahan 0.5,0.5,0.9 hijau 
+LULUS kolase teks, ditahan 5,0.5,0.9 biru 
+OK tahan a.mp4
+OK tap b.mp4
+OK tap Kolase
+OK tap 16:9
+OK tap Kiri kanan
+OK tap Tukar
+OK tap Suara
+OK tap Tahan gambar terakhir
+OK tap Tanpa suara
+OK tap Simpan
+simpan k2.mp4 23 detik
+LULUS kolase kiri kanan, ditahan ukuran 1920x1080 
+LULUS kolase kiri kanan, ditahan durasi 6.0 
+LULUS kolase kiri kanan, ditahan suara tidak 
+LULUS kolase kiri kanan, ditahan 0.5,0.95,0.5 merah 
+LULUS kolase kiri kanan, ditahan 5,0.95,0.5 kuning 
+LULUS kolase kiri kanan, ditahan 0.5,0.05,0.5 hijau 
+LULUS kolase kiri kanan, ditahan 3,0.05,0.5 biru 
+LULUS kolase kiri kanan, ditahan 5,0.05,0.5 biru 
+OK tahan b.mp4
+OK tap kucing.jpg
+OK tap Kolase
+OK tap 1:1
+OK tap Tampil utuh
+OK tap Simpan
+simpan k3.mp4 8 detik
+LULUS kolase video dan foto ukuran 1080x1080 
+LULUS kolase video dan foto durasi 2.533333 
+LULUS kolase video dan foto suara tidak 
+OK tahan a.mp4
+OK tap b.mp4
+OK tap Kolase
+OK tap Simpan
+OK tap Hentikan
+LULUS ada: Kolase video (batal kembali ke editor)
+LOG sisa file 0
+LOG -rw-r--r-- 1 runner runner 4213328 Dec 28 03:15 app/build/outputs/apk/release/app-release.apk
