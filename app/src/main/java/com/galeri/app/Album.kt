@@ -24,14 +24,19 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -137,15 +142,19 @@ fun NameDialog(
     onClose: () -> Unit,
     onDone: (String) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial) }
+    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val name = field.text
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     val issue = nameProblem(name) ?: problem(name.trim())
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
+                value = field,
+                onValueChange = { field = it },
+                modifier = Modifier.focusRequester(focus),
                 singleLine = true,
                 isError = issue != null && name.isNotEmpty(),
                 supportingText = { if (issue != null && name.isNotEmpty()) Text(issue) },

@@ -48,25 +48,25 @@ for i in range(40):
     im.save(f'banyak/b{i}.jpg',quality=60)
 PY
 adb install -r app/build/outputs/apk/release/app-release.apk; adb root; sleep 4; adb wait-for-device
-scan(){ adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null; }
+scan(){ for q in 1 2 3 4 5; do adb shell content call --method scan_volume --uri content://media --arg external_primary 2>&1 | grep -q "Result" && break; echo "LOG scan ulang"; sleep 5; done; }
 cek(){ if adb shell "$2" >/dev/null 2>&1; then echo "LULUS $1"; else echo "SALAH $1"; fi; }
 md(){ adb shell md5sum "'$1'" 2>/dev/null | cut -d' ' -f1; }
 id(){ adb shell content query --uri content://media/external/images/media --projection _id:relative_path:_display_name | tr -d '\r' | grep "relative_path=$1, _display_name=$2" | sed 's/.*_id=\([0-9]*\).*/\1/'; }
-isi(){ adb shell input tap $(cari "$1"; echo $XY); sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input text "$2"; sleep 1; }
+isi(){ sleep 1; adb shell input text "$2"; sleep 1; }
 P0=/sdcard/Pictures; adb shell mkdir -p $P0/Liburan /sdcard/Download
-adb push uji/kucing.jpg $P0/kucing.jpg; adb push uji/pantai.jpg $P0/Liburan/kucing.jpg; adb push gps.jpg $P0/gps.jpg; adb push unduh.jpg /sdcard/Download/unduh.jpg; scan
+adb push uji/kucing.jpg $P0/kucing.jpg; adb push uji/pantai.jpg $P0/Liburan/kucing.jpg; adb push gps.jpg $P0/gps.jpg; adb push unduh.jpg /sdcard/Download/unduh.jpg; adb shell touch -d "2026-10-05T09:30:00" $P0/gps.jpg; scan
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
 sleep 3; adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5
 KM=$(md $P0/kucing.jpg); LM=$(md $P0/Liburan/kucing.jpg); GM=$(md $P0/gps.jpg); KID=$(id Pictures/ kucing.jpg)
 tap gps.jpg 2; tap Lainnya; shot 01-menu; tap "Ganti nama"; isi gps baru; shot 02-nama; tap Simpan 2; izin; cek "ganti nama" "ls $P0/gpsbaru.jpg"; sama "$(md $P0/gpsbaru.jpg)" "$GM" "isi tetap setelah ganti nama"; ada gpsbaru.jpg "nama baru di layar"
 W1=$(adb shell dumpsys wallpaper | grep -m1 -oE "mWallpaperId=[0-9]+|id=[0-9]+"); tap Lainnya; tap "Jadikan wallpaper"; shot 03-wallpaper; tap "Layar utama" 6; W2=$(adb shell dumpsys wallpaper | grep -m1 -oE "mWallpaperId=[0-9]+|id=[0-9]+"); [ "$W1" != "$W2" ] && echo "LULUS wallpaper $W1 > $W2" || echo "SALAH wallpaper $W1 $W2"
 adb shell input keyevent BACK; sleep 1
-adb push uji/kucing.jpg $P0/kucing.jpg >/dev/null; lama kucing.jpg; shot 04-pilih; tap Album 2; shot 05-album; tap Liburan 2; izin; sleep 2
+lama kucing.jpg; shot 04-pilih; tap Album 2; shot 05-album; tap Liburan 1; shot 05b-liburan; sleep 1; izin; sleep 2
 cek "pindah: sumber hilang" "test ! -e $P0/kucing.jpg"; adb shell ls $P0/Liburan | sed 's/^/LOG /'
 sama "$(md $P0/Liburan/kucing.jpg)" "$LM" "file lama tidak tertimpa"; sama "$(md "$P0/Liburan/kucing (1).jpg")" "$KM" "isi file pindahan"; sama "$(id Pictures/Liburan/ 'kucing (1).jpg')" "$KID" "id tetap (favorit aman)"
-lama gpsbaru.jpg; tap Album 2; tap Salin; tap "+ Album baru"; adb shell input tap 540 $(cari "Tulis nama"; echo ${XY#* }); adb shell input text Bali; sleep 1; shot 06-baru; tap Salin 3; cari "Allow*" && adb shell input tap $XY; sleep 5; shot 07-salin
-sama "$(md $P0/Bali/gpsbaru.jpg)" "$GM" "salinan persis sama, GPS utuh"; cek "salin: asli tetap" "ls $P0/gpsbaru.jpg"; adb shell stat -c %y $P0/Bali/gpsbaru.jpg | sed 's/^/LOG /'
-tab Album 2; shot 08-daftar; ada Bali "album baru muncul"; tap "Album baru"; adb shell input tap 540 $(cari "Tulis nama"; echo ${XY#* }); adb shell input text Solo; sleep 1; tap "Pilih foto" 2; ada "Pilih foto untuk Solo" "mode isi album"; tap unduh.jpg; shot 09-isi; tap "Pindahkan ke album" 2; izin; sleep 2; cek "album kosong terisi" "ls $P0/Solo/unduh.jpg"; cek "unduhan pindah" "test ! -e /sdcard/Download/unduh.jpg"
+lama gpsbaru.jpg; tap Album 2; tap Salin; tap "+ Album baru"; adb shell input text Bali; sleep 1; shot 06-baru; tap Salin 3; cari "Allow*" && adb shell input tap $XY; sleep 5; shot 07-salin
+sama "$(md $P0/Bali/gpsbaru.jpg)" "$GM" "salinan persis sama, GPS utuh"; cek "salin: asli tetap" "ls $P0/gpsbaru.jpg"; adb shell stat -c %y $P0/Bali/gpsbaru.jpg | grep -q 2026-10-05 && echo 'LULUS tanggal salinan sama' || echo 'SALAH tanggal salinan'; ada 'Oktober 2026' tanggal
+tab Album 2; shot 08-daftar; ada Bali "album baru muncul"; tap "Album baru"; adb shell input text Solo; sleep 1; tap "Pilih foto" 2; ada "Pilih foto untuk Solo" "mode isi album"; tap unduh.jpg; shot 09-isi; tap "Pindahkan ke album" 2; izin; sleep 2; cek "album kosong terisi" "ls $P0/Solo/unduh.jpg"; cek "unduhan pindah" "test ! -e /sdcard/Download/unduh.jpg"
 adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.DEFAULT -t image/jpeg -d content://x/1 | grep -q com.galeri.app && echo "LULUS terdaftar pembuka foto" || echo "SALAH terdaftar pembuka foto"
 I=$(id Pictures/Solo/ unduh.jpg); adb shell am force-stop $P; adb shell am start -W -a android.intent.action.VIEW -d content://media/external/images/media/$I -t image/jpeg --grant-read-uri-permission -n $P/.OpenActivity >/dev/null; sleep 4; shot 10-luar; ada unduh.jpg "buka dari aplikasi lain"; ada Edit "edit dari luar"; tak Suka "luar"; tak Hapus "luar"; tap Edit 4; tap Putar; tap "Putar kanan" 2; tap Simpan; tak "Timpa asli" "luar"; tap "Salinan baru" 5; cek "simpan dari luar" "ls $P0/Galeri/ | grep Galeri_"
 adb shell input keyevent HOME
@@ -74,5 +74,5 @@ adb push banyak /sdcard/Pictures/ >/dev/null; adb shell 'cd /sdcard/Pictures/ban
 for r in 1 2; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime" | sed "s/^/LOG $r /"; sleep 1; shot 11-buka1d-$r; sleep 3; shot 12-buka4d-$r
 adb shell dumpsys gfxinfo $P reset >/dev/null; for i in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 500 120; sleep 0.4; done; shot 13-gulir-$r; sleep 1; shot 14-gulir1d-$r
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th|90th|99th" | sed "s/^/LOG $r /"; adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | sed "s/^/LOG $r /"; done
-lama f_*; tap "Pilih semua" 2; shot 15-semua; ada "30* dipilih" "pilih semua ribuan"; tab Album 1
+lama f_*; tap "Pilih semua" 2; shot 15-semua; ada "3047 dipilih" "pilih semua ribuan"; tab Album 1
 adb logcat -d | grep -E "FATAL|E AndroidRuntime|OutOfMemory|W Galeri" | head -20
