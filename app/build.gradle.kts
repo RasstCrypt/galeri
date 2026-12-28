@@ -12,8 +12,8 @@ android {
         applicationId = "com.galeri.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 9
+        versionName = "1.8"
 
         // Hanya bahasa yang dipakai, supaya APK lebih kecil
         resourceConfigurations += listOf("id", "en")
