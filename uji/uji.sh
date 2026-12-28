@@ -80,13 +80,15 @@ buka; tap a.mp4 2; tap Edit 3; adb shell input tap 540 900; sleep 1; tap "Ambil 
 from PIL import Image
 i=Image.open('f.jpg');p=i.convert('RGB').getpixel((600,300));print('LULUS' if i.size==(1280,720) and p[0]>200 else 'SALAH','ambil frame',i.size,p)"
 kolase(){ buka; lama $1; tap $2; tap Kolase 4; }
-kolase a.mp4 b.mp4; shot 04-kolase; tap Teks; tap "Tambah teks"; isi Halo; tap OK 1; shot 05-teks; cari Teks; adb shell input swipe 540 967 540 560 700; sleep 1; shot 06-geser; tap Simpan 1; shot 07-ekspor; hasil k1.mp4
+kolase a.mp4 b.mp4; shot 04-kolase; tap Suara; tap "Tahan gambar terakhir"; tap Teks; tap "Tambah teks"; isi Beku; tap OK 1; tap Simpan 0; hasil k5.mp4; python3 cekv.py k5.mp4 "kolase teks, ditahan" 0.5,0.5,0.05=merah 5,0.5,0.05=kuning 0.5,0.5,0.9=hijau; ffmpeg -y -loglevel error -ss 0.5 -i k5.mp4 -frames:v 1 hasil/k5.png
+kolase a.mp4 b.mp4; tap Teks; tap "Tambah teks"; isi Halo; tap OK 1; shot 05-teks; cari Teks; adb shell input swipe 540 967 540 560 700; sleep 1; shot 06-geser; tap Simpan 1; shot 07-ekspor; hasil k1.mp4
 python3 cekv.py k1.mp4 "kolase atas bawah" ukuran=1080x1920 durasi=6; for t in 0.5 2.7 3.5 5.5; do ffmpeg -y -loglevel error -ss $t -i k1.mp4 -frames:v 1 hasil/k1-$t.png; done
 A=$(python3 -c "
 from PIL import Image
 p=Image.open('hasil/k1-0.5.png').convert('RGB').getpixel((540,1700));print('b' if p[1]>90 and p[0]<60 else 'a')"); echo "LOG kotak bawah=$A"
 if [ $A = b ]; then T=0.05; B=0.9; else T=0.9; B=0.05; fi
 python3 cekv.py k1.mp4 "kolase isi, diulang" 0.5,0.5,$T=merah 5,0.5,$T=kuning 0.5,0.5,$B=hijau 2,0.5,$B=biru 3,0.5,$B=hijau 4.5,0.5,$B=biru
+kolase a.mp4 b.mp4; tap Simpan 0; hasil k4.mp4; for t in 0.5 3; do ffmpeg -y -loglevel error -ss $t -i k4.mp4 -frames:v 1 hasil/k4-$t.png; done; python3 cekv.py k4.mp4 "kolase tanpa teks, diulang" 0.5,0.5,$T=merah 5,0.5,$T=kuning 3,0.5,$B=hijau
 kolase a.mp4 b.mp4; tap 16:9; tap "Kiri kanan"; tap Tukar; shot 08-lebar; tap Suara; shot 09-suara; tap "Tahan gambar terakhir"; tap "Tanpa suara"; tap Simpan 0; hasil k2.mp4; for t in 0.5 3; do ffmpeg -y -loglevel error -ss $t -i k2.mp4 -frames:v 1 hasil/k2-$t.png; done
 if [ $A = b ]; then L=0.95; R=0.05; else L=0.05; R=0.95; fi
 python3 cekv.py k2.mp4 "kolase kiri kanan, ditahan" ukuran=1920x1080 durasi=6 suara=tidak 0.5,$L,0.5=merah 5,$L,0.5=kuning 0.5,$R,0.5=hijau 3,$R,0.5=biru 5,$R,0.5=biru

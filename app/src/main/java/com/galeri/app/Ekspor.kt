@@ -1,6 +1,8 @@
 package com.galeri.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.annotation.OptIn
@@ -109,11 +111,24 @@ object VideoExport {
         val order = listOf(longest) + plan.boxes.indices.filter { it != longest }
         val total = plan.boxes[longest].durationMs
 
+        // Teks digambar sekali untuk seluruh bingkai, lalu tiap kotak membawa bagiannya sendiri
+        val sheet = if (plan.labels.isEmpty()) null else Bitmap.createBitmap(plan.width, plan.height, Bitmap.Config.ARGB_8888)
+        if (sheet != null) {
+            val canvas = Canvas(sheet)
+            plan.labels.forEach { drawLabel(canvas, it, plan.width.toFloat(), plan.height.toFloat()) }
+        }
+
         fun edited(index: Int, media: Media): EditedMediaItem {
             val box = plan.boxes[index]
             val layout = if (plan.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
             val effects = ArrayList<Effect>()
             effects += Presentation.createForWidthAndHeight(cellW, cellH, layout)
+            if (sheet != null) {
+                val x = if (plan.stacked || index == 0) 0 else cellW
+                val y = if (plan.stacked && index == 1) cellH else 0
+                val part = Bitmap.createBitmap(sheet, x, y, cellW, cellH)
+                effects += OverlayEffect(listOf(BitmapOverlay.createStaticBitmapOverlay(part)))
+            }
             return EditedMediaItem.Builder(media)
                 .setRemoveAudio(!box.isVideo || plan.sound != index)
                 .setEffects(Effects(emptyList(), effects))
@@ -151,12 +166,6 @@ object VideoExport {
         val builder = Composition.Builder(order.map { sequence(it) })
             .setVideoCompositorSettings(settings)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
-        if (plan.labels.isNotEmpty()) {
-            val sheet = android.graphics.Bitmap.createBitmap(plan.width, plan.height, android.graphics.Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(sheet)
-            plan.labels.forEach { drawLabel(canvas, it, plan.width.toFloat(), plan.height.toFloat()) }
-            builder.setEffects(Effects(emptyList(), listOf(OverlayEffect(listOf(BitmapOverlay.createStaticBitmapOverlay(sheet))))))
-        }
         val transformer = Transformer.Builder(ctx)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
