@@ -28,7 +28,6 @@ import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
-import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
@@ -114,7 +113,6 @@ object VideoExport {
             val box = plan.boxes[index]
             val layout = if (plan.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
             val effects = ArrayList<Effect>()
-            if (box.isVideo) effects += FrameDropEffect.createDefaultFrameDropEffect(FPS.toFloat())
             effects += Presentation.createForWidthAndHeight(cellW, cellH, layout)
             return EditedMediaItem.Builder(media)
                 .setRemoveAudio(!box.isVideo || plan.sound != index)

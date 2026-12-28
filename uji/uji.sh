@@ -80,7 +80,7 @@ buka; tap a.mp4 2; tap Edit 3; adb shell input tap 540 900; sleep 1; tap "Ambil 
 from PIL import Image
 i=Image.open('f.jpg');p=i.convert('RGB').getpixel((600,300));print('LULUS' if i.size==(1280,720) and p[0]>200 else 'SALAH','ambil frame',i.size,p)"
 kolase(){ buka; lama $1; tap $2; tap Kolase 4; }
-kolase a.mp4 b.mp4; shot 04-kolase; tap Teks; tap "Tambah teks"; isi Halo; tap OK 1; shot 05-teks; cari Teks; adb shell input swipe 540 860 540 480 700; sleep 1; shot 06-geser; tap Simpan 1; shot 07-ekspor; hasil k1.mp4
+kolase a.mp4 b.mp4; shot 04-kolase; tap Teks; tap "Tambah teks"; isi Halo; tap OK 1; shot 05-teks; cari Teks; adb shell input swipe 540 967 540 560 700; sleep 1; shot 06-geser; tap Simpan 1; shot 07-ekspor; hasil k1.mp4
 python3 cekv.py k1.mp4 "kolase atas bawah" ukuran=1080x1920 durasi=6; for t in 0.5 2.7 3.5 5.5; do ffmpeg -y -loglevel error -ss $t -i k1.mp4 -frames:v 1 hasil/k1-$t.png; done
 A=$(python3 -c "
 from PIL import Image

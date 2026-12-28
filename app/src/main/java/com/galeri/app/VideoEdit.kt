@@ -182,7 +182,8 @@ fun VideoEditor(item: MediaItem, onClose: () -> Unit, onSaved: (Long) -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (length > 0) {
+            // Menunggu batas akhir terisi, karena penggeser menyimpan posisi awalnya sendiri
+            if (end > 0) {
                 Row(Modifier.fillMaxWidth().height(44.dp)) {
                     strip.forEach {
                         Image(it.asImageBitmap(), null, Modifier.weight(1f).fillMaxSize(), contentScale = ContentScale.Crop)
