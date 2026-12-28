@@ -1,0 +1,86 @@
+Performing Streamed Install
+Success
+restarting adbd as root
+uji/kucing.jpg: 1 file pushed, 0 skipped. 142.9 MB/s (13648 bytes in 0.000s)
+uji/pantai.jpg: 1 file pushed, 0 skipped. 162.2 MB/s (13649 bytes in 0.000s)
+gps.jpg: 1 file pushed, 0 skipped. 230.4 MB/s (17916 bytes in 0.000s)
+unduh.jpg: 1 file pushed, 0 skipped. 122.7 MB/s (10661 bytes in 0.000s)
+OK tap gps.jpg
+OK tap Lainnya
+OK tap Ganti nama
+OK tap Simpan
+OK dialog sistem
+LULUS ganti nama
+LULUS isi tetap setelah ganti nama (95860015e8bbdc0d55e23d9028e2a885)
+LULUS ada: gpsbaru.jpg (nama baru di layar)
+OK tap Lainnya
+OK tap Jadikan wallpaper
+OK tap Layar utama
+LULUS wallpaper id=0 > id=2
+OK tahan kucing.jpg
+OK tap Album
+OK tap Liburan
+OK dialog sistem
+LULUS pindah: sumber hilang
+LOG kucing (1).jpg
+LOG kucing.jpg
+LULUS file lama tidak tertimpa (d8342aeb145292134507facc5920eaf7)
+LULUS isi file pindahan (bed75f87998766caf92258a111e8c3af)
+LULUS id tetap (favorit aman) (1000000021)
+OK tahan gpsbaru.jpg
+OK tap Album
+OK tap Salin
+OK tap + Album baru
+OK tap Salin
+LULUS salinan persis sama, GPS utuh (95860015e8bbdc0d55e23d9028e2a885)
+LULUS salin: asli tetap
+LULUS tanggal salinan sama
+LULUS ada: Oktober 2026 (tanggal)
+OK tab Album
+LULUS ada: Bali (album baru muncul)
+OK tap Album baru
+OK tap Pilih foto
+LULUS ada: Pilih foto untuk Solo (mode isi album)
+OK tap unduh.jpg
+OK tap Pindahkan ke album
+OK dialog sistem
+LULUS album kosong terisi
+LULUS unduhan pindah
+LULUS terdaftar pembuka foto
+LULUS ada: unduh.jpg (buka dari aplikasi lain)
+LULUS ada: Edit (edit dari luar)
+LULUS tidak ada: Suka (luar)
+LULUS tidak ada: Hapus (luar)
+OK tap Edit
+OK tap Putar
+OK tap Putar kanan
+OK tap Simpan
+LULUS tidak ada: Timpa asli (luar)
+OK tap Salinan baru
+LULUS simpan dari luar
+banyak/: 40 files pushed, 0 skipped. 44.3 MB/s (18162291 bytes in 0.391s)
+LOG jumlah 3040
+LOG 1 TotalTime: 686
+LOG 1 Total frames rendered: 71
+LOG 1 Janky frames: 62 (87.32%)
+LOG 1 50th percentile: 57ms
+LOG 1 90th percentile: 109ms
+LOG 1 99th percentile: 129ms
+LOG 1 50th gpu percentile: 4950ms
+LOG 1 90th gpu percentile: 4950ms
+LOG 1 99th gpu percentile: 4950ms
+LOG 1            TOTAL PSS:    85791            TOTAL RSS:   206768      TOTAL SWAP (KB):        0
+LOG 2 TotalTime: 858
+LOG 2 Total frames rendered: 73
+LOG 2 Janky frames: 61 (83.56%)
+LOG 2 50th percentile: 53ms
+LOG 2 90th percentile: 101ms
+LOG 2 99th percentile: 150ms
+LOG 2 50th gpu percentile: 23ms
+LOG 2 90th gpu percentile: 4950ms
+LOG 2 99th gpu percentile: 4950ms
+LOG 2            TOTAL PSS:    86573            TOTAL RSS:   207580      TOTAL SWAP (KB):        0
+OK tahan f_*
+OK tap Pilih semua
+SALAH tidak ada: 3047 dipilih (pilih semua ribuan)
+OK tab Album

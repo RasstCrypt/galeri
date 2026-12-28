@@ -1,0 +1,8 @@
+total 2700
+-rw-r--r-- 1 runner runner 2755918 Dec 28 01:37 app-release.apk
+drwxr-xr-x 4 runner runner    4096 Dec 28 01:37 baselineProfiles
+-rw-r--r-- 1 runner runner     702 Dec 28 01:37 output-metadata.json
+V2 Signer: certificate DN: CN=UjiKunci
+V2 Signer: certificate SHA-256 digest: e53be65dcb15fc9df9b72d1899e12b4ab5f3e6def655cbfddc8fddfcc1d31dcb
+V2 Signer: certificate SHA-1 digest: ca01dec7dc4b5dcf72fe858c97c024bb438b8294
+V2 Signer: certificate MD5 digest: 0cb9ce2198f87bc84df0604767842c99
