@@ -646,29 +646,16 @@ fun Editor(
 
     val d = draft
     if (typing && d != null) {
-        var text by remember { mutableStateOf(d.text) }
-        val cancel = {
-            if (d.text.isEmpty()) draft = null
+        TextDialog(
+            d.text,
+            onClose = {
+                if (d.text.isEmpty()) draft = null
+                typing = false
+            },
+        ) { text ->
+            draft = if (text.isEmpty()) null else d.copy(text = text)
             typing = false
         }
-        AlertDialog(
-            onDismissRequest = cancel,
-            title = { Text(if (d.text.isEmpty()) "Tambah teks" else "Ubah teks") },
-            text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    placeholder = { Text("Tulis teks") },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    draft = if (text.isBlank()) null else d.copy(text = text.trim())
-                    typing = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = cancel) { Text("Batal") } },
-        )
     }
 
     if (showSave) {
@@ -716,7 +703,7 @@ fun Editor(
 }
 
 @Composable
-private fun Hint(text: String, modifier: Modifier = Modifier) = Text(
+fun Hint(text: String, modifier: Modifier = Modifier) = Text(
     text,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.bodySmall,
@@ -732,7 +719,7 @@ private fun ApplyRow(hint: String, enabled: Boolean, onApply: () -> Unit) {
 }
 
 @Composable
-private fun Chips(labels: List<String>, selected: String?, onPick: (String) -> Unit) {
+fun Chips(labels: List<String>, selected: String?, onPick: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -767,7 +754,7 @@ private fun LabeledSlider(label: String, value: Float, onChange: (Float) -> Unit
 }
 
 @Composable
-private fun ColorRow(selected: Color, onPick: (Color) -> Unit) {
+fun ColorRow(selected: Color, onPick: (Color) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         Palette.forEach { c ->
             Box(
@@ -784,4 +771,18 @@ private fun ColorRow(selected: Color, onPick: (Color) -> Unit) {
             )
         }
     }
+}
+
+@Composable
+fun TextDialog(initial: String, onClose: () -> Unit, onDone: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (initial.isEmpty()) "Tambah teks" else "Ubah teks") },
+        text = {
+            OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text("Tulis teks") })
+        },
+        confirmButton = { TextButton(onClick = { onDone(text.trim()) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Batal") } },
+    )
 }
