@@ -153,7 +153,8 @@ fun Editor(
     item: MediaItem,
     onClose: () -> Unit,
     onSavedCopy: (Long) -> Unit,
-    onOverwrite: (Bitmap) -> Unit,
+    /** Null kalau file asli tidak boleh ditimpa, misalnya dari aplikasi lain. */
+    onOverwrite: ((Bitmap) -> Unit)?,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -676,17 +677,19 @@ fun Editor(
             title = { Text("Simpan hasil edit") },
             text = {
                 Text(
-                    "Salinan baru: foto asli tidak berubah.\n" +
-                        "Timpa asli: foto asli diganti dan tidak bisa dikembalikan.",
+                    "Salinan baru: foto asli tidak berubah." +
+                        if (onOverwrite != null) "\nTimpa asli: foto asli diganti dan tidak bisa dikembalikan." else "",
                 )
             },
             confirmButton = {
                 Row {
                     TextButton(onClick = { showSave = false }) { Text("Batal") }
-                    TextButton(onClick = {
-                        showSave = false
-                        export { onOverwrite(it) }
-                    }) { Text("Timpa asli") }
+                    if (onOverwrite != null) {
+                        TextButton(onClick = {
+                            showSave = false
+                            export { onOverwrite(it) }
+                        }) { Text("Timpa asli") }
+                    }
                     TextButton(onClick = {
                         showSave = false
                         saveCopy()

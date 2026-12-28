@@ -21,6 +21,9 @@ Sebagian foto di screenshot disamarkan demi privasi.
 
 - **Foto dan video** dalam satu grid, dikelompokkan per tanggal. Cubit untuk mengubah ukuran grid.
 - **Cari** berdasarkan nama file atau album, dengan filter foto, video, dan screenshot.
+- **Album**: buat album baru, pindahkan atau salin foto dan video, tanpa menimpa file yang namanya sama.
+- **Ganti nama** file dan **jadikan wallpaper** untuk layar utama atau layar kunci.
+- **Buka dari aplikasi lain**: pilih Galeri saat membuka foto atau video dari File Manager.
 - **Info foto**: tanggal, ukuran file, resolusi, dan lokasi file.
 - **Album** otomatis berdasarkan folder.
 - **Favorit** untuk menandai foto pilihan.
@@ -83,6 +86,8 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, dan Coil.
 | `Viewer.kt` | Viewer layar penuh dan zoom |
 | `VideoPlayer.kt` | Pemutar video dengan MediaPlayer |
 | `Editor.kt` | Tampilan editor foto |
+| `Album.kt` | Pindah, salin, ganti nama, dan dialog album |
+| `Buka.kt` | Membuka file dari aplikasi lain dan wallpaper |
 | `EditOps.kt` | Langkah edit dan render resolusi penuh |
 
 Dibuat oleh [RasstCrypt](https://github.com/RasstCrypt).

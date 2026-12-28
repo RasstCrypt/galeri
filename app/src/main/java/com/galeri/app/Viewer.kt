@@ -11,8 +11,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,8 +32,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -72,17 +75,22 @@ fun Viewer(
     favs: Set<Long>,
     inPrivate: Boolean,
     onClose: () -> Unit,
-    onToggleFav: (MediaItem) -> Unit,
-    onToggleHidden: (MediaItem) -> Unit,
     onEdit: (MediaItem) -> Unit,
-    onDelete: (MediaItem) -> Unit,
     onPlay: (MediaItem) -> Unit,
+    onWallpaper: (MediaItem) -> Unit,
+    // Null untuk file dari aplikasi lain, yang tidak bisa diatur dari sini
+    onToggleFav: ((MediaItem) -> Unit)? = null,
+    onToggleHidden: ((MediaItem) -> Unit)? = null,
+    onDelete: ((MediaItem) -> Unit)? = null,
+    onAlbum: ((MediaItem) -> Unit)? = null,
+    onRename: ((MediaItem) -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val pager = rememberPagerState(initialPage = startIndex) { items.size }
     var zoomed by remember { mutableStateOf(false) }
     var showUi by remember { mutableStateOf(true) }
     var showInfo by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(pager.currentPage) { zoomed = false }
 
@@ -165,8 +173,33 @@ fun Viewer(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { showInfo = true }) {
-                    Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
+                if (onAlbum != null) {
+                    IconButton(onClick = { showInfo = true }) {
+                        Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
+                    }
+                }
+                val actions = buildList<Pair<String, () -> Unit>> {
+                    if (onAlbum != null) add("Pindah atau salin ke album" to { onAlbum(current) })
+                    if (onRename != null) add("Ganti nama" to { onRename(current) })
+                    if (!current.isVideo) add("Jadikan wallpaper" to { onWallpaper(current) })
+                }
+                if (actions.isNotEmpty()) {
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Lainnya", tint = Color.White)
+                        }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            actions.forEach { (label, action) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        showMenu = false
+                                        action()
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -180,20 +213,24 @@ fun Viewer(
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 val fav = current.id in favs
-                ActionButton(
-                    Icons.Filled.Favorite,
-                    if (fav) "Favorit" else "Suka",
-                    if (fav) Color(0xFFFF4D6D) else Color.White,
-                ) { onToggleFav(current) }
+                if (onToggleFav != null) {
+                    ActionButton(
+                        Icons.Filled.Favorite,
+                        if (fav) "Favorit" else "Suka",
+                        if (fav) Color(0xFFFF4D6D) else Color.White,
+                    ) { onToggleFav(current) }
+                }
                 ActionButton(Icons.Filled.Share, "Bagikan") { share(ctx, current) }
                 if (!current.isVideo) {
                     ActionButton(Icons.Filled.Edit, "Edit") { onEdit(current) }
                 }
-                ActionButton(
-                    Icons.Filled.Lock,
-                    if (inPrivate) "Tampilkan" else "Sembunyikan",
-                ) { onToggleHidden(current) }
-                ActionButton(Icons.Filled.Delete, "Hapus") { onDelete(current) }
+                if (onToggleHidden != null) {
+                    ActionButton(
+                        Icons.Filled.Lock,
+                        if (inPrivate) "Tampilkan" else "Sembunyikan",
+                    ) { onToggleHidden(current) }
+                }
+                if (onDelete != null) ActionButton(Icons.Filled.Delete, "Hapus") { onDelete(current) }
             }
         }
     }
@@ -322,7 +359,9 @@ private fun share(ctx: Context, item: MediaItem) {
         putExtra(Intent.EXTRA_STREAM, item.uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(send, null))
+    // File dari aplikasi lain kadang tidak boleh diteruskan
+    runCatching { ctx.startActivity(Intent.createChooser(send, null)) }
+        .onFailure { Toast.makeText(ctx, "File ini tidak bisa dibagikan", Toast.LENGTH_SHORT).show() }
 }
 
 /** Permintaan gambar yang ikut berubah saat isi file berubah, supaya hasil edit langsung terlihat. */
