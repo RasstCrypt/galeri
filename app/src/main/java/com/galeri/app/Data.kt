@@ -50,6 +50,7 @@ data class MediaItem(
     val mime: String = "",
     /** Naik setiap kali filenya berubah. */
     val generation: Long = 0,
+    val volume: String = MediaStore.VOLUME_EXTERNAL_PRIMARY,
 ) {
     val isScreenshot: Boolean
         get() = folder.contains("screenshot", ignoreCase = true) || name.startsWith("screenshot", ignoreCase = true)
@@ -84,6 +85,8 @@ object MediaRepository {
             FileColumns.RELATIVE_PATH,
             FileColumns.MIME_TYPE,
             FileColumns.GENERATION_MODIFIED,
+            FileColumns.VOLUME_NAME,
+            FileColumns.DATE_MODIFIED,
         )
         val selection =
             "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE},${FileColumns.MEDIA_TYPE_VIDEO})"
@@ -112,11 +115,16 @@ object MediaRepository {
                 val iPath = c.getColumnIndexOrThrow(FileColumns.RELATIVE_PATH)
                 val iMime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
                 val iGeneration = c.getColumnIndexOrThrow(FileColumns.GENERATION_MODIFIED)
+                val iVolume = c.getColumnIndexOrThrow(FileColumns.VOLUME_NAME)
+                val iModified = c.getColumnIndexOrThrow(FileColumns.DATE_MODIFIED)
                 while (c.moveToNext()) {
                     val id = c.getLong(iId)
                     val video = c.getInt(iType) == FileColumns.MEDIA_TYPE_VIDEO
                     val taken = c.getLong(iTaken)
-                    val date = if (taken > 0) taken else c.getLong(iAdded) * 1000
+                    // Tanpa tanggal pengambilan, pakai yang lebih lama antara tanggal masuk dan tanggal file
+                    val added = c.getLong(iAdded)
+                    val modified = c.getLong(iModified).takeIf { it > 0 } ?: added
+                    val date = if (taken > 0) taken else minOf(added, modified) * 1000
                     val base = if (video) {
                         MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     } else {
@@ -140,6 +148,7 @@ object MediaRepository {
                         folder = c.getString(iPath) ?: "",
                         mime = c.getString(iMime) ?: "",
                         generation = c.getLong(iGeneration),
+                        volume = c.getString(iVolume) ?: MediaStore.VOLUME_EXTERNAL_PRIMARY,
                     )
                 }
             }
@@ -280,6 +289,41 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         if (next == _columns.value) return
         _columns.value = next
         MediaRepository.saveColumns(getApplication<Application>(), next)
+    }
+
+    // ---------- pekerjaan panjang (tetap jalan saat layar diputar) ----------
+
+    private val _work = MutableStateFlow<Work?>(null)
+    val work: StateFlow<Work?> = _work
+
+    @Volatile
+    private var stopWork = false
+
+    fun stopWork() {
+        stopWork = true
+    }
+
+    /** Menjalankan [step] untuk setiap file di latar, lalu [finish] dengan jumlah yang berhasil. */
+    fun runWork(
+        title: String,
+        targets: List<MediaItem>,
+        step: (MediaItem, stopped: () -> Boolean) -> Boolean,
+        finish: (ok: Int) -> Unit,
+    ) {
+        if (_work.value != null) return
+        stopWork = false
+        _work.value = Work(title, 0, targets.size)
+        viewModelScope.launch {
+            var ok = 0
+            for ((i, item) in targets.withIndex()) {
+                if (stopWork) break
+                _work.value = Work(title, i, targets.size)
+                if (withContext(Dispatchers.IO) { step(item) { stopWork } }) ok++
+            }
+            _work.value = null
+            finish(ok)
+            refresh()
+        }
     }
 
     private var loading: Job? = null
