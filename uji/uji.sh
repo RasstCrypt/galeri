@@ -2,8 +2,8 @@
 P=com.galeri.app; mkdir -p hasil
 dump(){ rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; }
 pos(){ python3 - "$1" <<'PY'
-import re,sys
-try: s=open('u.xml',encoding='utf8').read()
+import re,sys,html
+try: s=html.unescape(open('u.xml',encoding='utf8').read())
 except Exception: sys.exit()
 w=sys.argv[1].lower()
 for n in re.findall(r'<node [^>]*>',s):
@@ -77,17 +77,19 @@ pilih(){ buka; lama $1; shift; for f in "$@"; do tap $f; done; tap Kolase 3; }
 buka quad.jpg; tap Putar; cari "Luruskan*"; Y=${XY#* }; adb shell input swipe 660 $Y 860 $Y 600; sleep 1; shot 01-lurus; simpan foto luruskan rasio=0.667 kecil=True 0.01,0.01=merah 0.99,0.01=hijau 0.01,0.99=biru 0.99,0.99=kuning
 buka quad.jpg; tap Potong; tap 1:1; tap Terapkan 2; simpan foto "potong 1:1" ukuran=2000x2000
 buka quad.jpg; tap Putar; tap "Putar kanan" 2; simpan foto "putar kanan" ukuran=3000x2000 0.01,0.01=biru 0.99,0.01=merah
-buka abu.jpg; tap Bentuk; tap Kotak; shot 02-bentuk; adb shell input swipe 300 500 800 1000 700; sleep 2; shot 03-kotak; simpan foto "bentuk kotak" ukuran=2000x3000 "warna=?" 0.5,0.5=abu
+buka abu.jpg; tap Bentuk; tap Kotak; shot 02-bentuk; adb shell input swipe 300 500 800 1000 700; sleep 2; shot 03-kotak; simpan foto "bentuk kotak" ukuran=2000x3000 "warna=?" 0.5,0.4=abu
 buka abu.jpg; tap Bentuk; adb shell input swipe 300 500 800 1000 700; sleep 2; tap Lingkaran; adb shell input swipe 300 500 800 1000 700; sleep 2; shot 04-panah; tap Urungkan 2; tap Ulangi 2; simpan foto "panah dan lingkaran" "warna=?"
-buka abu.jpg; tap Stiker; tap "🔥"; sleep 1; shot 05-stiker; cari "Hapus stiker"; read CX CY < <(python3 - <<'PY'
+buka abu.jpg; tap Stiker; tap "😂"; sleep 1; shot 05-stiker; cari "Hapus stiker"; read CX CY < <(python3 - <<'PY'
 from PIL import Image
 i=Image.open('hasil/05-stiker.png').convert('RGB');P=[(x,y) for y in range(300,1500,4) for x in range(100,980,4) if max(i.getpixel((x,y)))-min(i.getpixel((x,y)))>120]
 print(sum(p[0] for p in P)//max(1,len(P)),sum(p[1] for p in P)//max(1,len(P)))
 PY
-); echo "LOG stiker $CX $CY"; adb shell input swipe $CX $CY $((CX+200)) $((CY+300)) 700; sleep 1; shot 06-geser; tap Selesai 2; simpan foto stiker "warna=?" 0.5,0.4=abu
-buka abu.jpg; tap Teks; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; tap Latar; tap "Mesin ketik"; shot 07-teks; tap Selesai 2; simpan foto "teks berlatar" "putih=?" "warna=?"
+); echo "LOG stiker $CX $CY"; adb shell input swipe $CX $CY $((CX+200)) $((CY+300)) 700; sleep 1; shot 06-geser; tap Selesai 2; simpan foto "stiker digeser" "warna=?" 0.5,0.4=abu 0.5,0.5=abu
+buka abu.jpg; tap Teks; adb shell input tap 540 700; sleep 2; adb shell input text Halo; sleep 1; tap OK 2; tap Latar; tap Ramping; shot 07-teks; tap Selesai 2; simpan foto "teks berlatar" "putih=?" "warna=?"
 pilih c1.jpg c2.jpg c3.jpg c4.jpg; shot 08-kolase; simpan "kolase 4 foto" ukuran=2160x2700 0.25,0.25=merah 0.75,0.25=hijau 0.25,0.75=biru 0.75,0.75=kuning 0.002,0.5=putih 0.5,0.5=putih
 pilih c1.jpg c2.jpg c3.jpg; tap "Besar di atas"; tap 1:1; adb shell input tap 540 500; sleep 1; shot 09-tukar; adb shell input tap 300 1150; sleep 1; shot 10-tukar; simpan "kolase 3, ditukar" ukuran=2160x2160 0.5,0.3=hijau 0.25,0.8=merah 0.75,0.8=biru
 pilih c1.jpg quad.jpg; tap "Atas bawah"; shot 11-geser; adb shell input swipe 540 450 540 1400 700; sleep 1; adb shell input swipe 540 450 540 1400 700; sleep 1; shot 12-geser; simpan "geser isi kolase" 0.25,0.05=merah 0.25,0.45=merah 0.75,0.45=hijau 0.5,0.8=merah
 buka; lama c1.jpg; tak Kolase "satu foto"; for f in c2 c3 c4 quad; do tap $f.jpg; done; tak Kolase "lima foto"
+sudo apt-get install -yq ffmpeg >/dev/null 2>&1; ffmpeg -loglevel error -y -f lavfi -i "color=c=green:s=720x1280:d=2:r=30" -c:v libx264 -pix_fmt yuv420p v.mp4; adb push v.mp4 /sdcard/Movies/v.mp4; scan; sleep 2
+pilih v.mp4 c1.jpg; ada "Kolase video" "video dan foto tetap ke kolase video"; tap Teks; tap "Tambah teks"; sleep 1; adb shell input text Halo; sleep 1; tap OK; tap Latar; shot 13-video; tap Simpan 0; for t in $(seq 1 60); do F=$(adb shell ls $P0/Galeri | grep "^Kolase_.*mp4" | head -1 | tr -d '\r'); [ -n "$F" ] && break; sleep 1; done; sleep 1; adb pull "$P0/Galeri/$F" k.mp4; ffmpeg -loglevel error -y -ss 1 -i k.mp4 -frames:v 1 -q:v 2 hasil.jpg; python3 cek.py "kolase video, teks berlatar" ukuran=1080x1920 "0.5,0.5=?" 0.1,0.2=? ; cp hasil.jpg hasil/h-video.jpg
 adb logcat -d | grep -E "FATAL|E AndroidRuntime|OutOfMemory|W Galeri" | head -20
