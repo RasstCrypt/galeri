@@ -1,6 +1,6 @@
 # Galeri
 
-Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 4 MB), tema gelap minimalis, tanpa iklan, dan tanpa izin internet.
+Aplikasi galeri foto dan video untuk Android. Ringan (APK sekitar 4 MB), tema gelap minimalis, tanpa iklan, dan tidak pernah mengirim fotomu ke mana pun.
 
 [![Build APK](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml/badge.svg)](https://github.com/RasstCrypt/galeri/actions/workflows/build-apk.yml)
 [![Rilis terbaru](https://img.shields.io/github/v/release/RasstCrypt/galeri?label=rilis)](https://github.com/RasstCrypt/galeri/releases/latest)
@@ -25,6 +25,7 @@ Sebagian foto di screenshot disamarkan demi privasi.
 - **Kolase foto**: gabungkan 2 sampai 4 foto dengan beberapa susunan, jarak, dan warna latar.
 - **Edit video**: potong durasi, ubah kecepatan 0,5× sampai 4×, buang suara, atau ambil satu frame jadi foto.
 - **Kolase video**: gabungkan 2 video, atau 1 video dan 1 foto, dalam satu bingkai 9:16, 4:5, 1:1, atau 16:9, lengkap dengan teks.
+- **Cek versi baru**: Galeri memberi tahu kalau ada rilis baru, lengkap dengan tombol unduh.
 - **Bersihkan**: cari file duplikat yang isinya persis sama, dan lihat file terbesar.
 - **Bagikan tanpa lokasi**: kalau foto menyimpan GPS, kamu bisa menghapusnya sebelum dibagikan. File asli tidak berubah.
 - **Brankas**: memindahkan foto dan video ke dalam aplikasi, sehingga tidak terlihat di aplikasi lain, File Manager, atau komputer.
@@ -61,7 +62,7 @@ Butuh Android 11 (API 30) atau lebih baru.
 
 ## Izin dan privasi
 
-Aplikasi meminta izin membaca foto dan video, serta izin biometrik untuk membuka tab Pribadi. Tidak ada izin internet, jadi aplikasi ini tidak bisa mengirim foto ke mana pun sendiri.
+Aplikasi meminta izin membaca foto dan video, serta izin biometrik untuk membuka tab Pribadi. Izin internet hanya dipakai untuk melihat nomor versi terbaru di halaman rilis GitHub, paling banyak sekali sehari, dan bisa dimatikan di **Tentang**. Foto dan video tidak pernah dikirim. Kodenya ada di `Pembaruan.kt`.
 
 ## Build sendiri
 
@@ -91,6 +92,7 @@ Kotlin, Jetpack Compose, Material 3, MediaStore, Coil, dan Media3 Transformer.
 | `Ekspor.kt` | Memproses video dengan Media3 Transformer |
 | `Kolase.kt` | Layar kolase video |
 | `KolaseFoto.kt` | Layar kolase foto |
+| `Pembaruan.kt` | Cek versi baru dan dialog Tentang |
 | `VideoEdit.kt` | Layar potong video |
 | `Kunci.kt` | Kunci tab Pribadi |
 | `Cari.kt` | Pencarian, filter, dan info foto |

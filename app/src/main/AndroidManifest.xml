@@ -14,8 +14,10 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- Hanya untuk melihat nomor versi terbaru di GitHub, lihat Pembaruan.kt -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Dibawa pustaka Media3, tidak dipakai karena semua proses berjalan di HP -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
