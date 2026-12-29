@@ -1,0 +1,46 @@
+Performing Streamed Install
+Success
+restarting adbd as root
+a.jpg: 1 file pushed, 0 skipped. 161.9 MB/s (17728 bytes in 0.000s)
+LOG scan ulang
+LOG scan ulang
+LOG rilis terbaru 1.8
+LULUS ada: Galeri 1.8 sudah ada (ditawarkan sendiri)
+OK tap Nanti
+LULUS tidak ada: Galeri 1.8 sudah ada (ditutup)
+LOG <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+LOG <map>
+LOG     <string name="tersedia">1.8</string>
+LOG     <long name="terakhir" value="1798585510340" />
+LOG     <string name="dilewati">1.8</string>
+LOG </map>
+LULUS tidak ada: Galeri 1.8 sudah ada (tidak mengganggu lagi)
+OK tap Tentang
+LULUS ada: Galeri 1.0 (versi sekarang)
+LULUS ada: Versi 1.8 sudah ada. (tetap ada di Tentang)
+OK tap Unduh
+SALAH tombol unduh
+LULUS tidak mengecek dua kali sehari (    <long name="terakhir" value="1798585510340" />)
+SALAH tidak ada: Galeri 1.8 sudah ada (dicek lagi setelah lewat sehari)
+GAGAL tap Nanti
+GAGAL tap Tentang
+GAGAL tap Cek otomatis sekali sehari
+GAGAL tap Tutup
+LULUS tidak ada: Galeri 1.8 sudah ada (otomatis dimatikan)
+LULUS tidak ada pengecekan saat dimatikan (1)
+GAGAL tap Tentang
+GAGAL tap Cek sekarang
+SALAH tidak ada: Versi 1.8 sudah ada. (cek manual tetap bisa)
+Performing Streamed Install
+Success
+LULUS tidak ada: Galeri 1.8 sudah ada (sesudah diperbarui)
+GAGAL tap Tentang
+SALAH tidak ada: Galeri 1.9 (versi baru)
+GAGAL tap Cek sekarang
+SALAH tidak ada: Kamu sudah memakai versi terbaru. (sudah terbaru)
+SALAH tidak ada: a.jpg (tetap jalan tanpa internet)
+GAGAL tap Tentang
+GAGAL tap Cek sekarang
+SALAH tidak ada: Tidak bisa mengecek. Periksa koneksi internet. (tanpa internet)
+LOG izin android.permission.INTERNET 
+LOG -rw-r--r-- 1 runner runner 4262512 Dec 29 22:39 baru.apk
