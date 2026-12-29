@@ -37,11 +37,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -397,6 +400,17 @@ fun GalleryApp(vm: GalleryViewModel) {
         }
     }
 
+    // ---------- versi baru ----------
+    var offered by remember { mutableStateOf<String?>(null) }
+    var showAbout by remember { mutableStateOf(false) }
+    var hasUpdate by remember { mutableStateOf(Updates.available(ctx) != null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch {
+            offered = Updates.autoCheck(ctx)
+            hasUpdate = Updates.available(ctx) != null
+        }
+    }
+
     // ---------- bersihkan ----------
     fun openClean() = withLocation {
         cleaning = Clean.Duplikat
@@ -635,8 +649,15 @@ fun GalleryApp(vm: GalleryViewModel) {
                                 TextButton(onClick = { picked = list.map { it.id }.toSet() }) { Text("Pilih semua") }
                             }
                             inTrash || locked || !hasAccess || clean != null -> {}
-                            tab == Tab.Foto -> IconButton(onClick = { searching = true }) {
-                                Icon(Icons.Filled.Search, contentDescription = "Cari")
+                            tab == Tab.Foto -> {
+                                IconButton(onClick = { searching = true }) {
+                                    Icon(Icons.Filled.Search, contentDescription = "Cari")
+                                }
+                                IconButton(onClick = { showAbout = true }) {
+                                    BadgedBox(badge = { if (hasUpdate) Badge() }) {
+                                        Icon(Icons.Filled.Info, contentDescription = "Tentang")
+                                    }
+                                }
                             }
                             tab == Tab.Pribadi || (tab == Tab.Album && aid == null) -> {
                                 if (tab == Tab.Album) {
@@ -907,6 +928,15 @@ fun GalleryApp(vm: GalleryViewModel) {
                 },
                 dismissButton = { TextButton(onClick = { vaultDelete = emptyList() }) { Text("Batal") } },
             )
+        }
+        // Tidak ditawarkan saat sedang melihat, memilih, atau mengedit
+        val idle = viewerIndex == null && !selecting && editing == null && collage.isEmpty() && playingId == null && work == null
+        offered?.takeIf { idle && hasAccess && !showAbout }?.let { UpdateDialog(it) { offered = null } }
+        if (showAbout) {
+            AboutDialog {
+                showAbout = false
+                hasUpdate = Updates.available(ctx) != null
+            }
         }
         wallpaper?.let { WallpaperDialog(it) { wallpaper = null } }
         work?.let { WorkDialog(it) { vm.stopWork() } }
