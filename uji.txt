@@ -1,0 +1,45 @@
+Performing Streamed Install
+Success
+restarting adbd as root
+a.jpg: 1 file pushed, 0 skipped. 198.9 MB/s (17728 bytes in 0.000s)
+LOG rilis terbaru 1.8
+LULUS ada: Galeri 1.8 sudah ada (ditawarkan sendiri)
+OK tap Nanti
+LULUS tidak ada: Galeri 1.8 sudah ada (ditutup)
+LOG <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+LOG <map>
+LOG     <string name="tersedia">1.8</string>
+LOG     <long name="terakhir" value="1798585133946" />
+LOG     <string name="dilewati">1.8</string>
+LOG </map>
+LULUS tidak ada: Galeri 1.8 sudah ada (tidak mengganggu lagi)
+OK tap Tentang
+LULUS ada: Galeri 1.0 (versi sekarang)
+LULUS ada: Versi 1.8 sudah ada. (tetap ada di Tentang)
+OK tap Unduh
+LULUS tombol unduh membuka browser
+LULUS tidak mengecek dua kali sehari (    <long name="terakhir" value="1798585133946" />)
+LULUS ada: Galeri 1.8 sudah ada (dicek lagi setelah lewat sehari)
+OK tap Nanti
+OK tap Tentang
+OK tap Cek otomatis sekali sehari
+OK tap Tutup
+LULUS tidak ada: Galeri 1.8 sudah ada (otomatis dimatikan)
+LULUS tidak ada pengecekan saat dimatikan (1)
+OK tap Tentang
+OK tap Cek sekarang
+LULUS ada: Versi 1.8 sudah ada. (cek manual tetap bisa)
+Performing Streamed Install
+Success
+LULUS tidak ada: Galeri 1.8 sudah ada (sesudah diperbarui)
+OK tap Tentang
+LULUS ada: Galeri 1.9 (versi baru)
+OK tap Cek sekarang
+LULUS ada: Kamu sudah memakai versi terbaru. (sudah terbaru)
+LULUS ada: a.jpg (tetap jalan tanpa internet)
+OK tap Tentang
+OK tap Cek sekarang
+LULUS ada: Tidak bisa mengecek. Periksa koneksi internet. (tanpa internet)
+LOG izin android.permission.INTERNET 
+12-29 23:01:03.857  3423  3448 I Galeri  : gagal mengecek versi baru: java.lang.IllegalStateException: alamat tidak dikenal
+LOG -rw-r--r-- 1 runner runner 4262512 Dec 29 22:57 baru.apk
