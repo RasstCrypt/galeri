@@ -45,7 +45,7 @@ ubah(){ adb shell am force-stop $P; sleep 1; adb shell "sed -i '$1' $S"; }
 buka 8; V=$(curl -sI https://github.com/RasstCrypt/galeri/releases/latest | grep -i ^location | grep -oE 'v[0-9]+\.[0-9]+' | tr -d v); echo "LOG rilis terbaru $V"
 ada "Galeri $V sudah ada" "ditawarkan sendiri"; shot 01-tawaran; tap Nanti; tak "Galeri $V sudah ada" "ditutup"; shot 02-tanda; adb shell cat $S | sed 's/^/LOG /'
 buka; tak "Galeri $V sudah ada" "tidak mengganggu lagi"; T1=$(adb shell grep terakhir $S)
-tap Tentang; shot 03-tentang; ada "Galeri 1.0" "versi sekarang"; ada "Versi $V sudah ada." "tetap ada di Tentang"; tap Unduh 3; adb logcat -d | grep -E "START.*releases/latest/download/galeri.apk" | head -1 | cut -c1-200 | grep -q galeri.apk && echo "LULUS tombol unduh membuka browser" || echo "SALAH tombol unduh"; shot 04-unduh
+tap Tentang; shot 03-tentang; ada "Galeri 1.0" "versi sekarang"; ada "Versi $V sudah ada." "tetap ada di Tentang"; tap Unduh 3; dump; grep -q "github.com/RasstCrypt/galeri/releases/latest/download/galeri.apk" u.xml && echo "LULUS tombol unduh membuka browser" || echo "SALAH tombol unduh"; shot 04-unduh
 buka; sama "$(adb shell grep terakhir $S)" "$T1" "tidak mengecek dua kali sehari"
 ubah '/dilewati/d;s/name="terakhir" value="[0-9]*"/name="terakhir" value="1000"/'; buka; ada "Galeri $V sudah ada" "dicek lagi setelah lewat sehari"; tap Nanti
 tap Tentang; tap "Cek otomatis sekali sehari"; shot 05-mati; tap Tutup

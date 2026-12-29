@@ -98,7 +98,9 @@ object Updates {
     fun skip(ctx: Context, version: String) = prefs(ctx).edit().putString(KEY_SKIPPED, version).apply()
 
     fun download(ctx: Context) {
-        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK))) }
+        // Browser dibuka terpisah, supaya Galeri tidak tertutup olehnya saat dibuka lagi
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(APK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { ctx.startActivity(intent) }
             .onFailure { Toast.makeText(ctx, "Tidak ada browser di HP ini", Toast.LENGTH_SHORT).show() }
     }
 }
